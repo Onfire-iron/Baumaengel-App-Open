@@ -178,6 +178,9 @@ nennt den SDK-Pfad und ist nicht in Git. Capacitor 8.6.2 verlangt compileSdk 36 
 - Kein Service Worker: Alle Dateien stecken in der APK. Updates der App gibt es nur mit neuer APK.
 - Die Daten der App liegen getrennt von denen in Chrome (andere Adresse: `https://localhost`).
   Umzug wie immer über "Alle sichern" und "Backup importieren".
+- Keine automatische Sicherung ins Google-Konto und kein Mitnehmen beim Geräteumzug (seit 4.37:
+  `allowBackup="false"` im Manifest, ab Android 12 `res/xml/data_extraction_rules.xml`). Dienstliche Daten sollen
+  nicht im privaten Google-Konto des Geräts landen. Gesichert wird nur über die Backups der App.
 - **JPEG-Packen auf Android:** `canvas.toBlob` wartet in Android auf "Leerlauf" und brauchte auf dem
   Tab S7 FE ohne Berührung jedes Mal rund 4 Sekunden (gemessen über die Debug-Schnittstelle), `toDataURL`
   50 bis 110 ms. `canvasToJpeg` in `photos.ts` nimmt deshalb auf Android `toDataURL`, sonst `toBlob`.

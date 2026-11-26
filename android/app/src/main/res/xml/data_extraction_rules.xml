@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ab Android 12: Die App-Daten (Projekte, Fotos, Listen in der Datenbank des WebViews) gehen weder in
+     die Google-Sicherung noch beim Umzug auf ein neues Gerät mit. Dienstliche Daten sollen nicht im privaten
+     Google-Konto landen. Umzug auf ein anderes Gerät nur über "Alle sichern" und "Listen sichern". -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>
