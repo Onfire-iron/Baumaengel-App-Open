@@ -17,6 +17,10 @@ dev-dist
 # Zertifikate für den HTTPS-Test (enthalten einen geheimen Schlüssel)
 .cert
 
+# Signierschlüssel der Android-App gehören nie ins Repo (liegen unter ~/.baumaengel-signing)
+*.jks
+*.keystore
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

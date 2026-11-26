@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+// Release-Signierung (Etappe 4.36), siehe scripts/android-release.sh und UEBERGABE.md:
+// Die Schlüsseldatei liegt außerhalb des Repos, das Passwort kommt nur beim Bauen aus der Umgebung
+// und steht in keiner Datei. Ohne diese Angaben bauen Debug-Builds wie bisher.
+def releaseKeystore = System.getenv("BAUMAENGEL_KEYSTORE")
+def releasePassword = System.getenv("BAUMAENGEL_KEYSTORE_PASSWORD")
+
 android {
     namespace = "de.baumaengel.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +13,10 @@ android {
         applicationId "de.baumaengel.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Fortlaufende Nummer (Anzahl der Commits) und Etappe, gesetzt von scripts/android-release.sh.
+        // Android installiert ein Update nur, wenn die Nummer nicht kleiner ist als die installierte.
+        versionCode((System.getenv("APP_VERSION_CODE") ?: "1").toInteger())
+        versionName(System.getenv("APP_VERSION_NAME") ?: "1.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +24,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (releaseKeystore) {
+                storeFile file(releaseKeystore)
+                storePassword releasePassword
+                keyAlias(System.getenv("BAUMAENGEL_KEY_ALIAS") ?: "baumaengel")
+                keyPassword releasePassword // PKCS12: ein Passwort für Datei und Schlüssel
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseKeystore) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

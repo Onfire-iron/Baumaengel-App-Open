@@ -49,7 +49,8 @@ Node-Version, die TypeScript selbst ausführen kann (ab 22.18). Getestet ist Nod
 | `npm run preview` | Zeigt den fertigen Build lokal an. |
 | `npm run wlan` | Baut und startet HTTPS auf Port 4173 fürs iPad im selben WLAN. |
 | `npm run deploy` | Prüft, testet, baut und lädt die App per SFTP auf den Webspace, siehe unten. |
-| `npm run android` | Prüft, testet und baut die Android-App als Debug-APK, siehe "Android-App". |
+| `npm run android` | Prüft, testet und baut die Android-App als Debug-APK (zum Ausprobieren), siehe "Android-App". |
+| `npm run android:release` | Wie oben, aber signiert zum Verteilen, fragt das Passwort ab, siehe "Release-Signierung". |
 
 `npm run build` prüft keine Typen, denn Vite entfernt sie nur. Vor jedem Commit deshalb
 `npm run typecheck`, `npm test` **und** `npm run build` ausführen.
@@ -192,9 +193,36 @@ aus dem Logo-Symbol (dasselbe wie `scripts/app-icon.svg` für die Web-Icons). Br
 adaptive Symbol bleibt im sicheren Kreis (66 von 108 Einheiten), damit es bei jeder Launcher-Form ganz
 sichtbar ist.
 
-**Signieren:** Die Debug-APK ist mit dem automatischen Testschlüssel signiert und nur zum Ausprobieren
-gedacht. Für die echte Verteilung braucht es einen eigenen Schlüssel, der sicher verwahrt werden muss
-(ohne ihn lassen sich spätere Versionen nicht über die alte installieren).
+**Fehlersuche gilt nur für Debug-APKs:** Die Release-APK lässt sich nicht mit den Chrome-Werkzeugen
+untersuchen (so gewollt). Zum Nachsehen auf dem Tablet vorübergehend eine Debug-APK auf einem Testgerät nehmen.
+
+### Release-Signierung (seit 4.36)
+
+Die Geräte im Einsatz bekommen die **Release-APK** (`npm run android:release`). Die Debug-APK
+(`npm run android`) ist mit dem automatischen Testschlüssel des PCs signiert und nur zum Ausprobieren.
+
+- **Schlüssel:** `~/.baumaengel-signing/baumaengel-release.jks` (PKCS12, Alias `baumaengel`, gültig bis ca. 2054),
+  außerhalb des Repos; `*.jks` und `*.keystore` stehen in `.gitignore`. Anderer Ort: Umgebungsvariable
+  `BAUMAENGEL_KEYSTORE`.
+- **Passwort:** steht in keiner Datei. `scripts/android-release.sh` fragt es verdeckt ab und gibt es nur an
+  diesen Build weiter (Gradle ohne Hintergrunddienst). `android/app/build.gradle` liest es aus der Umgebung.
+- **Version:** `versionCode` = Anzahl der Commits, `versionName` = Etappe aus dem letzten Commit (mit "+",
+  wenn es nicht committete Änderungen gab). Android installiert ein Update nur, wenn die Nummer nicht
+  kleiner ist als die installierte.
+- **Schlüssel und Passwort sicher verwahren** (z. B. Kopie auf verschlüsseltem Stick bzw. Passwortmanager,
+  am besten an einem zweiten Ort). Ohne beide lässt sich keine Version mehr über die installierte spielen:
+  Dann müsste die App auf jedem Tablet gelöscht und neu installiert werden, samt Backup und Wiederherstellung.
+- **Schlüssel anlegen** (einmalig, Passwort wird abgefragt):
+  `mkdir -p ~/.baumaengel-signing && chmod 700 ~/.baumaengel-signing`, dann
+  `/usr/lib/jvm/java-21-openjdk/bin/keytool -genkeypair -keystore ~/.baumaengel-signing/baumaengel-release.jks -storetype PKCS12 -alias baumaengel -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Baumaengel-App"`
+- **Installieren:** `adb install -r android/app/build/outputs/apk/release/app-release.apk`. Updates gehen
+  so ohne Datenverlust. Debug- und Release-APK haben verschiedene Schlüssel und lassen sich nicht
+  übereinander installieren.
+- **Umstieg eines Geräts von Debug auf Release** (die App muss dafür einmal gelöscht werden, das löscht ihre
+  Daten): vorher in der App "Alle sichern" **und** "Listen sichern" (Firmen, Personen, Textbausteine usw.
+  stecken nicht in den Projekt-Backups), Dateien liegen in `Documents/Baumaengel` und bleiben dort.
+  Dann `adb uninstall de.baumaengel.app`, Release-APK installieren, "Backup importieren" und
+  "Listen einlesen", Profil neu anlegen (Profile gehören zum Gerät und sind in keinem Backup).
 
 ## Projektaufbau
 
@@ -209,6 +237,7 @@ scripts/
   copy-pdfjs-assets.ts  kopiert PDF.js-Hilfsdateien nach public/pdfjs (läuft vor dev und build)
   make-cert.ts          Zertifikate für den WLAN-Test
   android-icons.sh      App-Symbol und Startbild der Android-App
+  android-release.sh    signierte Release-APK bauen (npm run android:release)
   deploy-sftp.ts        lädt dist/ per SFTP hoch (npm run deploy)
 public/               Logo, Icons, .htaccess (Apache); public/pdfjs wird erzeugt und ist nicht in Git
 src/

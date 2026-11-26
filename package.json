@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "deploy": "npm run typecheck && npm test && npm run build && node scripts/deploy-sftp.ts",
-    "android": "npm run typecheck && npm test && npm run build -- --mode android && cap sync android && cd android && ./gradlew assembleDebug"
+    "android": "npm run typecheck && npm test && npm run build -- --mode android && cap sync android && cd android && ./gradlew assembleDebug",
+    "android:release": "npm run typecheck && npm test && npm run build -- --mode android && cap sync android && bash scripts/android-release.sh"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",
