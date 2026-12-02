@@ -4,6 +4,10 @@
 # Alles steht in <IfModule>, damit ein fehlendes Modul nie einen Serverfehler auslöst.
 # HTTPS erzwingen bitte in den Domain-Einstellungen beim Hoster, nicht hier.
 
+# Zugriffssperre (Büronetz frei, sonst Passwort): Die Zeile unten ersetzt npm run deploy durch die
+# Angaben aus .deploy.local, siehe scripts/access-block.ts. Die Marke bitte nicht löschen.
+# @ZUGRIFF@
+
 # Dateitypen, die Apache nicht überall von selbst kennt
 <IfModule mod_mime.c>
   AddType application/wasm .wasm
@@ -16,6 +20,14 @@
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "DENY"
   Header always set Referrer-Policy "same-origin"
+
+  # Content-Security-Policy: Die App darf nur ihre eigenen Dateien laden und nur mit dem eigenen Server
+  # sprechen. Eingeschleuster Code könnte so nichts nach außen schicken.
+  # - blob:/data: für Fotos, Plan-Vorschauen und PDF.js, 'wasm-unsafe-eval' für die Bild-Decoder von PDF.js
+  # - sha256-…: das kleine Skript in index.html, das von http auf https wechselt. Ändert sich das Skript,
+  #   muss der Wert mit, das prüft tests/htaccess.test.ts.
+  # - Für die Microsoft-Anmeldung kommen später login.microsoftonline.com und graph.microsoft.com dazu.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-VXh5Ny7GBO6ws4ZnXepQ3nB0xRS3ZsfJDYjwnfmBQrs='; style-src 'self'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
   # Diese Dateien entscheiden, ob eine neue App-Version ankommt: jedes Mal beim Server nachfragen
   <FilesMatch "^(index\.html|sw\.js|registerSW\.js|manifest\.webmanifest)$">

@@ -70,6 +70,7 @@ Einstellungen in `vitest.config.ts`, Tests in `tests/`:
 | `list-import.test.ts` | Excel lesen (beide Speicherarten) und den Import mit allen Zeilen-Zuständen |
 | `history.test.ts` | Rückgängig/Wiederholen, Zusammenfassen beim Tippen, Grenze von 50 Schritten |
 | `control-fields.test.ts` | Aufzählungen erkennen, Vorgabe der Veranlassung |
+| `htaccess.test.ts` | Zugriffssperre (Prüfung von IP und Pfad, Einsetzen an der Marke), Content-Security-Policy |
 
 Hilfen in `tests/helpers/`: `database.ts` legt eine Datenbank im Aufbau einer alten Version an und
 lädt `db.ts` danach frisch, sodass die Umstellungen laufen. `xlsx.ts` baut kleine Excel-Dateien.
@@ -96,7 +97,33 @@ der Server liefert nur die App aus. Gebaut wird lokal, `.node-version` nennt die
 - Apache mit `.htaccess`. `public/.htaccess` setzt die Dateitypen (`.wasm`,
   `.webmanifest`, `.mjs`, `.woff2`), ein paar Sicherheits-Header und das Zwischenspeichern: `index.html`,
   `sw.js`, `registerSW.js` und das Manifest nie lange, sonst kommen Updates nicht an; `assets/` dauerhaft.
-  Alles steht in `<IfModule>`, ein fehlendes Modul führt also nicht zu einem Serverfehler.
+  Alles steht in `<IfModule>`, ein fehlendes Modul führt also nicht zu einem Serverfehler (Ausnahme:
+  die Zugriffssperre, siehe unten).
+- **Content-Security-Policy** (seit 4.38, in `public/.htaccess`): Die App lädt nur eigene Dateien und spricht
+  nur mit dem eigenen Server; `blob:`/`data:` für Fotos und PDF.js, `'wasm-unsafe-eval'` für die
+  Bild-Decoder von PDF.js (gescannte Pläne), dazu der Hash des kleinen https-Skripts in `index.html`.
+  Ändert sich dieses Skript, muss der Hash mit; das prüft `tests/htaccess.test.ts`. Für die geplante
+  Microsoft-Anmeldung kommen `login.microsoftonline.com` und `graph.microsoft.com` dazu.
+- **Zugriffssperre** (seit 4.38, wird beim Deploy eingesetzt): Aus dem Büronetz ohne Passwort, von überall
+  sonst nur mit Benutzer und Passwort (Apache "Basic Auth"). Die IP und der Pfad der Passwortdatei stehen
+  **nicht im Repo**, sondern in `.deploy.local`:
+  ```
+  ALLOW_IPS=<öffentliche IP des Büros>, mehrere mit Leerzeichen, auch Netze wie 203.0.113.0/24
+  HTPASSWD_FILE=<absoluter Pfad der Passwortdatei auf dem Server>
+  ```
+  `npm run deploy` ersetzt die Zeile `# @ZUGRIFF@` in `public/.htaccess` durch den Block aus
+  `scripts/access-block.ts`. Fehlen beide Angaben, wird ohne Sperre hochgeladen (mit Warnung), fehlt eine,
+  bricht der Deploy ab. Der Block steht absichtlich nicht in `<IfModule>`: Lieber ein Serverfehler als
+  eine unbemerkt offene Website.
+  - **Passwortdatei anlegen** (Name frei wählbar, hier `baumaengel`; das Passwort fragt openssl ab):
+    `printf 'baumaengel:%s\n' "$(openssl passwd -apr1)" > htpasswd`, dann die Datei per SFTP an den Ort
+    von `HTPASSWD_FILE` hochladen, möglichst außerhalb des Webordners. Weitere Personen: je eine Zeile.
+  - **Vor dem ersten Einschalten prüfen**, ob der Server die echte Besucher-IP sieht oder die eines
+    vorgeschalteten Proxys (sonst fragt auch das Büro nach dem Passwort), und die Sperre erst in einem
+    Testordner ausprobieren.
+  - Das Manifest wird mit Anmeldedaten geladen (`useCredentials` in `vite.config.ts`), sonst ließe sich
+    die App außerhalb des Büros nicht installieren. Installierte Apps laufen offline weiter, auch wenn die
+    Sperre greift; neue Versionen kommen an, sobald das Gerät im Büronetz ist oder das Passwort eingegeben wurde.
 - Etwa 10 MB Platz. Die Subdomain zeigt direkt auf den Ordner mit `index.html` (kein Unterordner,
   sonst müsste `base` in `vite.config.ts` angepasst werden).
 
@@ -241,7 +268,8 @@ scripts/
   make-cert.ts          Zertifikate für den WLAN-Test
   android-icons.sh      App-Symbol und Startbild der Android-App
   android-release.sh    signierte Release-APK bauen (npm run android:release)
-  deploy-sftp.ts        lädt dist/ per SFTP hoch (npm run deploy)
+  deploy-sftp.ts        lädt dist/ per SFTP hoch (npm run deploy), setzt dabei die Zugriffssperre ein
+  access-block.ts       baut die Zugriffssperre (IP frei, sonst Passwort) aus .deploy.local
 public/               Logo, Icons, .htaccess (Apache); public/pdfjs wird erzeugt und ist nicht in Git
 src/
   types.ts            zentrale Typen: Project, Plan, Defect, Importance, Photo, BackupFile ...

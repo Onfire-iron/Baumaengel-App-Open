@@ -5,6 +5,8 @@
 //   SFTP_USER=sftp-benutzer
 //   SFTP_DIR=/html/maengel
 //   SFTP_PORT=22            (optional)
+//   ALLOW_IPS=203.0.113.10  Zugriffssperre: Büro-IP(s) ohne Passwort, siehe scripts/access-block.ts
+//   HTPASSWD_FILE=/…/.htpasswd  Passwortdatei für den Zugriff von außerhalb
 // Ein Passwort steht dort nie: sftp fragt es beim Hochladen im Terminal ab. Ist beim SFTP-Benutzer
 // ein SSH-Schlüssel hinterlegt, entfällt die Frage.
 //
@@ -17,6 +19,7 @@ import { createInterface } from 'node:readline';
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { accessBlock, applyAccessBlock } from './access-block.ts';
 
 const DIST = 'dist';
 const LAST = ['manifest.webmanifest', 'registerSW.js', 'sw.js', 'index.html'];
@@ -62,6 +65,18 @@ const quote = (path: string) => `"${path.replace(/"/g, '\\"')}"`;
 const config = readConfig();
 if (!existsSync(join(DIST, 'index.html'))) {
   console.error('dist/ fehlt. Erst "npm run build" ausführen.');
+  process.exit(1);
+}
+
+// Zugriffssperre in die .htaccess einsetzen. Quelle ist immer public/.htaccess, damit ein zweites
+// Hochladen ohne neues Bauen nicht über die schon ersetzte Marke stolpert.
+try {
+  const block = accessBlock(config);
+  writeFileSync(join(DIST, '.htaccess'), applyAccessBlock(readFileSync('public/.htaccess', 'utf8'), block));
+  if (block) console.log(`Zugriffssperre: frei für ${config.ALLOW_IPS}, sonst Passwort.`);
+  else console.warn('Achtung: ohne Zugriffssperre (ALLOW_IPS und HTPASSWD_FILE fehlen in .deploy.local).');
+} catch (err) {
+  console.error((err as Error).message);
   process.exit(1);
 }
 

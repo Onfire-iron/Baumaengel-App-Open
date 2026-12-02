@@ -32,6 +32,9 @@ export default defineConfig(({ mode }) => ({
       // dort nach Updates nur alte Dateien ausliefern
       disable: mode === 'android',
       registerType: 'autoUpdate', // neue Versionen werden automatisch übernommen
+      // Das Manifest mit Anmeldedaten laden: Hinter der Passwort-Sperre (außerhalb des Büros) käme es
+      // sonst nicht an, und die App ließe sich nicht installieren
+      useCredentials: true,
       manifest: {
         name: 'Baumängel',
         short_name: 'Baumängel',
