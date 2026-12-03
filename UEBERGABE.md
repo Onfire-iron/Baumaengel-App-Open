@@ -469,6 +469,11 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   Bausteine kommen nur über "Listen einlesen" (Excel/JSON), Bearbeiten in der App gibt es noch nicht.
   Die alte Tabelle `textBlocks` (`DEFAULT_TEXT_BLOCKS`) wird nicht mehr angezeigt, bleibt aber in
   Datenbank und Backup.
+- **Piktogramme in der Mängelliste (seit 4.41):** Stammt die Überschrift eines Mangels aus einer Kategorie
+  mit eigenem Piktogramm (`pictogram` in `text-block-rules.ts`), steht es rechts im Eintrag (nicht im
+  Bericht). Der Mangel speichert keine Kategorie: Erkannt wird sie an der Überschrift (`categoryOfTitle`),
+  ändert man die Überschrift von Hand, verschwindet das Piktogramm. Die Bausteine dafür hält
+  `text-blocks.ts` bereit (`loadBlockGroups` beim Öffnen eines Projekts und des Fensters).
 - **Excel-Import (seit 4.33):** "Listen einlesen" nimmt neben der JSON-Datei auch die Excel-Vorlage
   (Reiter Kontakte, Gewerke, Textbausteine, Veranlassung; Reiter und Spalten werden am Namen in Zeile 1
   erkannt, Reihenfolge egal, Reiter "Anleitung" und unbekannte werden übersprungen). Erst kommt eine

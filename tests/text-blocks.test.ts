@@ -1,6 +1,6 @@
 // Textbausteine: Kategorien bilden, Notizen ein- und austragen, Piktogramme (text-block-rules.ts)
 import { describe, expect, it } from 'vitest';
-import { GENERIC_ICON, categoryIcon, categoryOfTitle, groupBlocks, hasNote, toggleNote } from '../src/text-block-rules.ts';
+import { GENERIC_ICON, categoryIcon, categoryOfTitle, groupBlocks, hasNote, pictogram, toggleNote } from '../src/text-block-rules.ts';
 import type { MasterEntry } from '../src/types.ts';
 
 let n = 0;
@@ -73,5 +73,10 @@ describe('categoryIcon', () => {
     }
     expect(new Set(['Tür', 'Rohr', 'Kabel', 'Trockenbau', 'Brandschutzklappe'].map(categoryIcon)).size).toBe(5);
     expect(categoryIcon('Fenster')).toBe(GENERIC_ICON);
+  });
+
+  it('für die Mängelliste nur die eigenen Piktogramme, kein allgemeines Zeichen', () => {
+    expect(pictogram('Kabelabschottung')).toBe(categoryIcon('Kabel'));
+    expect(pictogram('Fenster')).toBeUndefined();
   });
 });

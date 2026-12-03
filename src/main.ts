@@ -32,7 +32,7 @@ import { openProjectDialog } from './project-dialog.ts';
 import { openReportDialog } from './report-dialog.ts';
 import { normalize, searchWords } from './search.ts';
 import { setStatus } from './status.ts';
-import { openTextBlocks } from './text-blocks.ts';
+import { loadBlockGroups, openTextBlocks, pictogramForTitle } from './text-blocks.ts';
 import { openChoiceDialog } from './choice-dialog.ts';
 import { initDateTile, showDate } from './date-tile.ts';
 import {
@@ -251,6 +251,10 @@ async function openProject(id: number) {
   listSearchInput.value = ''; // eine Suche aus dem vorigen Projekt passt hier nicht
   listSearchClear.hidden = true;
   renderList();
+  // Piktogramme der Textbausteine in der Liste, sobald die Bausteine geladen sind
+  loadBlockGroups()
+    .then(() => currentProject === project && renderList())
+    .catch((err) => console.error(err));
   showBackupReminder(project);
   showMapsLink(null); // bis die Adresse geladen ist, kein Link aus dem vorigen Projekt
   refreshMapsLink();
@@ -1949,6 +1953,16 @@ function createListItem(pin: Defect) {
   }
 
   item.append(number, text);
+
+  // Piktogramm der Textbaustein-Kategorie, wenn die Überschrift von dort stammt (text-blocks.ts)
+  const icon = pictogramForTitle(pin.title);
+  if (icon) {
+    const pic = document.createElement('span');
+    pic.className = 'list-pictogram';
+    pic.setAttribute('aria-hidden', 'true');
+    pic.innerHTML = icon; // feste Dateien aus dem Projekt, kein Text von außen
+    item.append(pic);
+  }
   item.addEventListener('click', () => jumpToPin(pin.id));
   return item;
 }

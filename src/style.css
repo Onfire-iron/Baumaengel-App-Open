@@ -2097,6 +2097,26 @@ textarea.in {
   color: var(--muted);
 }
 
+/* Piktogramm der Textbaustein-Kategorie rechts im Eintrag */
+.list-pictogram {
+  flex: none;
+  display: flex;
+  color: var(--brand);
+}
+
+[data-theme='dunkel'] .list-pictogram {
+  color: var(--accent);
+}
+
+.list-item.done .list-pictogram {
+  color: var(--muted);
+}
+
+.list-pictogram svg {
+  width: 30px;
+  height: 30px;
+}
+
 .list-overdue {
   font-size: 13px;
   font-weight: 600;

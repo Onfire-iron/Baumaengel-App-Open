@@ -89,6 +89,11 @@ const ICON_BY_NAME = new Map(ICONS.flatMap(([svg, names]) => names.map((name) =>
 export const GENERIC_ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6h36v52H14zM22 20h20M22 30h20M22 40h12"/></svg>';
 
+// Nur die eigenen Piktogramme (für die Mängelliste, dort ohne allgemeines Zeichen)
+export function pictogram(category: string): string | undefined {
+  return ICON_BY_NAME.get(nameKey(category));
+}
+
 export function categoryIcon(category: string): string {
-  return ICON_BY_NAME.get(nameKey(category)) ?? GENERIC_ICON;
+  return pictogram(category) ?? GENERIC_ICON;
 }

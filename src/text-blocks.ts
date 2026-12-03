@@ -12,7 +12,7 @@
 
 import * as store from './db.ts';
 import { closeOnOutsideTap } from './outside-tap.ts';
-import { categoryIcon, categoryOfTitle, groupBlocks, hasNote, toggleNote } from './text-block-rules.ts';
+import { categoryIcon, categoryOfTitle, groupBlocks, hasNote, pictogram, toggleNote } from './text-block-rules.ts';
 import type { BlockCategory } from './text-block-rules.ts';
 
 export interface BlockTarget {
@@ -36,8 +36,20 @@ let target: BlockTarget = { title: '', notes: '' };
 let onChange: (change: BlockChange) => void = () => {};
 let shown: BlockCategory | null = null;
 
-export async function openTextBlocks(current: BlockTarget, change: (change: BlockChange) => void): Promise<void> {
+// Lädt die Bausteine. Die Mängelliste braucht sie ohne Warten, darum bleiben sie hier bereit
+// (main.ts lädt sie beim Öffnen eines Projekts, das Fenster bei jedem Öffnen neu).
+export async function loadBlockGroups(): Promise<void> {
   groups = groupBlocks(await store.listMaster('textblock'));
+}
+
+// Piktogramm zur Überschrift eines Mangels, wenn sie aus einer Kategorie mit eigenem Bild stammt
+export function pictogramForTitle(title: string): string | undefined {
+  const group = categoryOfTitle(groups, title);
+  return group && pictogram(group.name);
+}
+
+export async function openTextBlocks(current: BlockTarget, change: (change: BlockChange) => void): Promise<void> {
+  await loadBlockGroups();
   target = { ...current };
   onChange = change;
   // Gehört die Überschrift schon zu einer Kategorie, gleich deren Bausteine zeigen
