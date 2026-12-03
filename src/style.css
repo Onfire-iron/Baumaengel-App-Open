@@ -3302,3 +3302,115 @@ textarea.in {
 [data-theme='dunkel'] .import-chip.is-error {
   color: #2a0606;
 }
+
+/* ---------- Fenster "Textbaustein" (text-blocks.ts) ---------- */
+#text-blocks-dialog .dialog-box {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, 100%);
+  max-height: min(680px, 100%);
+}
+
+.blocks-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.blocks-head h2 {
+  margin: 0;
+}
+
+.blocks-head .btn.icon {
+  width: 44px;
+  min-height: 44px;
+  margin-left: -8px;
+}
+
+#text-blocks-dialog .dialog-hint {
+  margin: 8px 4px 0;
+}
+
+/* Kategorien: Piktogramm groß, darunter der Name */
+.block-categories {
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+}
+
+.choice.block-category {
+  align-items: center;
+  gap: 8px;
+  min-height: 116px;
+  padding: 14px 10px 12px;
+  text-align: center;
+  overflow-wrap: normal;
+  hyphens: auto; /* "Brandschutz-klappe" statt mitten im Wort */
+}
+
+.choice.block-category.selected {
+  padding-right: 10px;
+}
+
+.choice.block-category.selected::after {
+  top: 18px;
+  transform: none;
+}
+
+.block-icon {
+  display: flex;
+  color: var(--brand);
+}
+
+[data-theme='dunkel'] .block-icon {
+  color: var(--accent);
+}
+
+.choice.block-category.selected .block-icon {
+  color: inherit;
+}
+
+.block-icon svg {
+  width: 52px;
+  height: 52px;
+}
+
+/* Bausteine der Kategorie: Chips zum Antippen, nur dieser Teil scrollt */
+.blocks-detail {
+  flex: 1;
+  min-height: 0;
+  margin: 6px -4px 0;
+  padding: 0 4px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.blocks-section {
+  margin: 14px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.block-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.block-chip {
+  min-height: 44px;
+  font-size: 15px;
+  white-space: normal;
+  text-align: left;
+}
+
+.block-chip.active {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.block-chip.active::before {
+  content: '✓';
+  margin-right: 6px;
+}

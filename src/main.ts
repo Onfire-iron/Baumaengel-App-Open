@@ -1299,7 +1299,7 @@ function positionCapture() {
 
 document.getElementById('capture-camera-btn')!.addEventListener('click', takePhoto);
 document.getElementById('capture-gallery-btn')!.addEventListener('click', () => photoGallery.click());
-document.getElementById('capture-blocks-btn')!.addEventListener('click', openTextBlocks);
+document.getElementById('capture-blocks-btn')!.addEventListener('click', openBlocksForSelected);
 document.getElementById('capture-close')!.addEventListener('click', () => selectPin(null));
 document.getElementById('capture-details')!.addEventListener('click', openPanel);
 document.getElementById('capture-next')!.addEventListener('click', () => {
@@ -1379,7 +1379,27 @@ notesInput.addEventListener('input', () => {
 // Verlässt man ein Feld, ist das Tippen dort ein abgeschlossener Schritt
 for (const input of [titleInput, captureTitle, notesInput]) input.addEventListener('blur', endMerge);
 
-textBlocksBtn.addEventListener('click', openTextBlocks);
+// Textbausteine: setzen Überschrift und Notizen des gewählten Mangels (text-blocks.ts)
+function openBlocksForSelected() {
+  const pin = getSelectedPin();
+  if (!pin) return;
+  openTextBlocks({ title: pin.title, notes: pin.notes }, (change) => {
+    if (!pins.includes(pin)) return; // inzwischen gelöscht
+    endMerge();
+    if (change.title !== undefined) changePin(pin, 'Überschrift', () => (pin.title = change.title!));
+    if (change.notes !== undefined) changePin(pin, 'Notizen', () => (pin.notes = change.notes!));
+    if (selectedId === pin.id) {
+      titleInput.value = captureTitle.value = pin.title;
+      notesInput.value = pin.notes;
+    }
+    renderList();
+  }).catch((err) => {
+    console.error(err);
+    setStatus('Die Textbausteine konnten nicht geladen werden.');
+  });
+}
+
+textBlocksBtn.addEventListener('click', openBlocksForSelected);
 
 // Gewerk und Firma: Auswahl aus den Listen im eigenen Fenster, siehe choice-dialog.ts
 function showListFields(pin: Defect) {

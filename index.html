@@ -475,13 +475,25 @@
       </div>
     </div>
 
-    <!-- Fenster "Textbausteine": Platzhalter, die Bausteine nach Kategorien folgen (text-blocks.ts) -->
+    <!-- Fenster "Textbaustein": Kategorien mit Piktogramm, dann Überschrift und Notizen (text-blocks.ts) -->
     <div id="text-blocks-dialog" hidden>
-      <div class="dialog-box glass-thick">
-        <h2>Textbausteine</h2>
-        <p class="dialog-hint">Platzhalter Textbausteine</p>
+      <div class="dialog-box glass-thick" role="dialog" aria-labelledby="text-blocks-title">
+        <div class="blocks-head">
+          <button id="text-blocks-back" class="btn icon" aria-label="Alle Kategorien" hidden>
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
+          <h2 id="text-blocks-title">Textbaustein</h2>
+        </div>
+        <p id="text-blocks-hint" class="dialog-hint"></p>
+        <div id="text-blocks-categories" class="choice-grid block-categories"></div>
+        <div id="text-blocks-detail" class="blocks-detail" hidden>
+          <h3 class="blocks-section">Überschrift</h3>
+          <div id="text-blocks-titles" class="block-chips"></div>
+          <h3 class="blocks-section">Notizen</h3>
+          <div id="text-blocks-notes" class="block-chips"></div>
+        </div>
         <div class="dialog-buttons">
-          <button id="text-blocks-close" class="btn soft">Schließen</button>
+          <button id="text-blocks-close" class="btn primary">Fertig</button>
         </div>
       </div>
     </div>

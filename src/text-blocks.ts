@@ -1,22 +1,133 @@
 // =============================================================
-// Fenster "Textbausteine"
+// Fenster "Textbaustein"
 // =============================================================
 //
-// Vorerst ein Platzhalter. Geplant: Bausteine nach Kategorien (Kachel-Menü), erst die Überschrift
-// "Mangel <Kategorie>", danach gleich die Notiz-Bausteine dieser Kategorie. Die bisherigen
-// Bausteine bleiben in der Datenbank und im Backup (db.ts, backup.ts).
+// Erst die Kategorien als Kacheln mit Piktogramm, dann die Bausteine der gewählten Kategorie:
+// - Überschrift: eine davon wird die Überschrift des Mangels. Hat die Kategorie genau eine, wird sie
+//   beim Antippen der Kategorie gleich eingesetzt (wenn noch keine eigene Überschrift dasteht).
+// - Notizen: Antippen fügt den Baustein als Zeile an, nochmal Antippen nimmt ihn wieder heraus.
+// Jede Änderung geht sofort an den Mangel (main.ts speichert und merkt sie für Rückgängig).
+// Die Bausteine kommen aus den Stammdaten, gefüllt über "Listen einlesen" (Excel-Vorlage).
+// Regeln und Piktogramme: text-block-rules.ts. Die alte Tabelle textBlocks wird hier nicht mehr benutzt.
 
+import * as store from './db.ts';
 import { closeOnOutsideTap } from './outside-tap.ts';
+import { categoryIcon, categoryOfTitle, groupBlocks, hasNote, toggleNote } from './text-block-rules.ts';
+import type { BlockCategory } from './text-block-rules.ts';
+
+export interface BlockTarget {
+  title: string;
+  notes: string;
+}
+
+export type BlockChange = Partial<BlockTarget>;
 
 const dialog = document.getElementById('text-blocks-dialog') as HTMLElement;
+const heading = document.getElementById('text-blocks-title') as HTMLElement;
+const backBtn = document.getElementById('text-blocks-back') as HTMLButtonElement;
+const categoryGrid = document.getElementById('text-blocks-categories') as HTMLElement;
+const detail = document.getElementById('text-blocks-detail') as HTMLElement;
+const titleChips = document.getElementById('text-blocks-titles') as HTMLElement;
+const noteChips = document.getElementById('text-blocks-notes') as HTMLElement;
+const hint = document.getElementById('text-blocks-hint') as HTMLElement;
 
-export function openTextBlocks(): void {
+let groups: BlockCategory[] = [];
+let target: BlockTarget = { title: '', notes: '' };
+let onChange: (change: BlockChange) => void = () => {};
+let shown: BlockCategory | null = null;
+
+export async function openTextBlocks(current: BlockTarget, change: (change: BlockChange) => void): Promise<void> {
+  groups = groupBlocks(await store.listMaster('textblock'));
+  target = { ...current };
+  onChange = change;
+  // Gehört die Überschrift schon zu einer Kategorie, gleich deren Bausteine zeigen
+  const known = categoryOfTitle(groups, target.title);
+  if (known) showCategory(known);
+  else showCategories();
   dialog.hidden = false;
+}
+
+function apply(change: BlockChange) {
+  Object.assign(target, change);
+  onChange(change);
+}
+
+function showCategories() {
+  shown = null;
+  heading.textContent = 'Textbaustein';
+  backBtn.hidden = true;
+  detail.hidden = true;
+  categoryGrid.hidden = false;
+  categoryGrid.replaceChildren();
+  const current = categoryOfTitle(groups, target.title);
+  for (const group of groups) {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'choice block-category' + (group === current ? ' selected' : '');
+    const icon = document.createElement('span');
+    icon.className = 'block-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = categoryIcon(group.name); // feste Dateien aus dem Projekt, kein Text von außen
+    const name = document.createElement('span');
+    name.className = 'choice-name';
+    name.textContent = group.name;
+    tile.append(icon, name);
+    tile.addEventListener('click', () => pickCategory(group));
+    categoryGrid.append(tile);
+  }
+  hint.textContent = groups.length
+    ? 'Kategorie wählen.'
+    : 'Noch keine Textbausteine. Sie kommen über „Listen einlesen“ auf der Startseite (Excel-Vorlage, Reiter „Textbausteine“).';
+}
+
+function pickCategory(group: BlockCategory) {
+  // Die einzige Überschrift gleich einsetzen, aber keine selbst geschriebene überschreiben
+  const fromBlocks = !target.title.trim() || categoryOfTitle(groups, target.title);
+  if (group.titles.length === 1 && fromBlocks && target.title !== group.titles[0]) apply({ title: group.titles[0] });
+  showCategory(group);
+}
+
+function showCategory(group: BlockCategory) {
+  shown = group;
+  heading.textContent = group.name;
+  backBtn.hidden = false;
+  categoryGrid.hidden = true;
+  detail.hidden = false;
+  renderChips();
+  hint.textContent = 'Notizen: Antippen fügt hinzu, nochmal Antippen nimmt wieder heraus.';
+}
+
+function renderChips() {
+  if (!shown) return;
+  titleChips.replaceChildren(
+    ...shown.titles.map((text) =>
+      chip(text, text === target.title, () => apply({ title: text === target.title ? '' : text }))
+    )
+  );
+  noteChips.replaceChildren(
+    ...shown.notes.map((text) => chip(text, hasNote(target.notes, text), () => apply({ notes: toggleNote(target.notes, text) })))
+  );
+  titleChips.previousElementSibling!.toggleAttribute('hidden', !shown.titles.length);
+  noteChips.previousElementSibling!.toggleAttribute('hidden', !shown.notes.length);
+}
+
+function chip(text: string, active: boolean, onTap: () => void): HTMLButtonElement {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn soft suggestion block-chip' + (active ? ' active' : '');
+  btn.setAttribute('aria-pressed', String(active));
+  btn.textContent = text;
+  btn.addEventListener('click', () => {
+    onTap();
+    renderChips();
+  });
+  return btn;
 }
 
 function close() {
   dialog.hidden = true;
 }
 
+backBtn.addEventListener('click', showCategories);
 document.getElementById('text-blocks-close')!.addEventListener('click', close);
 closeOnOutsideTap(dialog, close);

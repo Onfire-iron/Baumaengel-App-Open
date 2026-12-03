@@ -68,6 +68,7 @@ Einstellungen in `vitest.config.ts`, Tests in `tests/`:
 | `master-entries.test.ts` | Gleichheit von Namen (`nameKey`, `entryKey`), Vorgaben, Prüfen von Einträgen aus Dateien |
 | `master-merge.test.ts` | Stammdaten anlegen und zusammenführen (`addMaster`, `mergeMaster`) |
 | `list-import.test.ts` | Excel lesen (beide Speicherarten) und den Import mit allen Zeilen-Zuständen |
+| `text-blocks.test.ts` | Textbausteine nach Kategorie, Notiz-Zeilen ein/aus (auch mehrzeilig), Piktogramme |
 | `history.test.ts` | Rückgängig/Wiederholen, Zusammenfassen beim Tippen, Grenze von 50 Schritten |
 | `control-fields.test.ts` | Aufzählungen erkennen, Vorgabe der Veranlassung |
 | `htaccess.test.ts` | Zugriffssperre (Prüfung von IP und Pfad, Einsetzen an der Marke), Content-Security-Policy |
@@ -293,7 +294,8 @@ src/
   maps.ts             Projektadresse als Google-Maps-Link (Menüs und Deckblatt des Berichts)
   divisions.ts        Bereiche (Büros) mit Logos, gewählter Bereich
   native.ts           nur in der Android-App: Kamera mit Galerie-Album, Speichern in Documents, Links
-  text-blocks.ts      Fenster "Textbausteine" (vorerst Platzhalter)
+  text-blocks.ts      Fenster "Textbaustein": Kategorien mit Piktogramm, Überschrift und Notizen setzen
+  text-block-rules.ts Textbausteine: nach Kategorie ordnen, Notiz-Zeilen ein/aus, Piktogramme
   choice-dialog.ts    Auswahlfenster für Gewerk, Firma, Person: Suche, Ergänzen, Ändern, Löschen
   party-fields.ts     Eingabefelder der Beteiligten mit "Aus der Liste" (Projekt- und Berichtsfenster)
   master-entries.ts   Stammdaten: Aufbau der Einträge, Vorgaben, feste Kennungen
@@ -454,10 +456,19 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
 - **Veranlassung und Textbausteine als Listen (seit 4.33):** Stammdaten-Arten `occasion` (Vorschläge für
   "Veranlassung" im Berichtsfenster, Vorgabe aus `OCCASIONS`) und `textblock` (Felder `category` und
   `blockType` 'title'/'note'; gleich ist ein Baustein nur bei gleicher Kategorie und Art, siehe `entryKey`).
-  DB-Version 12 ergänzt nur die Vorgaben der neuen Listen. Die Textbausteine werden gespeichert und
-  weitergegeben, angezeigt werden sie erst mit dem geplanten Textbaustein-Fenster (`text-blocks.ts` ist
-  noch Platzhalter, die alte Tabelle `textBlocks` bleibt unverändert). Das Auswahlfenster kennt nur
-  `ChoiceKind` (Gewerk, Firma, Person).
+  DB-Version 12 ergänzt nur die Vorgaben der neuen Listen. Das Auswahlfenster kennt nur
+  `ChoiceKind` (Gewerk, Firma, Person); die Textbausteine haben ihr eigenes Fenster (seit 4.40, unten).
+- **Fenster "Textbaustein" (seit 4.40):** Kachel "Textbaustein" in Schnellerfassung und Bearbeitungsfenster.
+  Erst die Kategorien als Kacheln mit Piktogramm (`src/assets/textblock-icons/`, Zuordnung über Namen und
+  Schreibweisen in `text-block-rules.ts`, sonst ein allgemeines Blatt), dann die Bausteine der Kategorie
+  als Chips. Überschrift: Antippen setzt sie (nochmal: leert sie); hat die Kategorie genau eine, wird sie
+  beim Antippen der Kategorie gleich gesetzt, außer es steht eine selbst geschriebene Überschrift da.
+  Notizen: Antippen hängt den Baustein als eigene Zeile an, nochmal Antippen nimmt genau diese Zeile(n)
+  wieder heraus; selbst Geschriebenes bleibt. Gehört die Überschrift schon zu einer Kategorie, öffnet das
+  Fenster gleich dort. Jede Änderung läuft über `changePin` (sofort gespeichert, Rückgängig möglich).
+  Bausteine kommen nur über "Listen einlesen" (Excel/JSON), Bearbeiten in der App gibt es noch nicht.
+  Die alte Tabelle `textBlocks` (`DEFAULT_TEXT_BLOCKS`) wird nicht mehr angezeigt, bleibt aber in
+  Datenbank und Backup.
 - **Excel-Import (seit 4.33):** "Listen einlesen" nimmt neben der JSON-Datei auch die Excel-Vorlage
   (Reiter Kontakte, Gewerke, Textbausteine, Veranlassung; Reiter und Spalten werden am Namen in Zeile 1
   erkannt, Reihenfolge egal, Reiter "Anleitung" und unbekannte werden übersprungen). Erst kommt eine
