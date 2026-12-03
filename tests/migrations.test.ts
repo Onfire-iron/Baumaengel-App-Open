@@ -1,9 +1,11 @@
 // Datenbank-Umstellungen: Eine ältere Datenbank muss beim Öffnen durch die neue App vollständig
-// und ohne Datenverlust umgestellt werden (db.ts, Versionen 9 bis 12)
+// und ohne Datenverlust umgestellt werden (db.ts, Versionen 9 bis 13)
 import { describe, expect, it } from 'vitest';
-import { TRADES } from '../src/defects.ts';
+import { RETIRED_AT, TRADES, TRADES_UNTIL_4_38 } from '../src/defects.ts';
 import { OCCASIONS } from '../src/control-fields.ts';
-import { STORES_V8, STORES_V9, createOldDatabase, freshStore, loadStore } from './helpers/database.ts';
+import { defaultUid } from '../src/master-entries.ts';
+import type { MasterEntry } from '../src/types.ts';
+import { STORES_V12, STORES_V8, STORES_V9, createOldDatabase, freshStore, loadStore } from './helpers/database.ts';
 
 const oldPin = {
   projectId: 1,
@@ -22,7 +24,7 @@ const oldPin = {
 describe('Erster Start', () => {
   it('legt Gewerke und Veranlassung als Vorgaben an', async () => {
     const store = await freshStore();
-    expect(store.db.verno).toBe(12);
+    expect(store.db.verno).toBe(13);
     expect((await store.listMaster('trade')).map((e) => e.name).sort()).toEqual([...TRADES].sort());
     expect((await store.listMaster('occasion')).map((e) => e.name)).toEqual(OCCASIONS);
     expect(await store.listMaster('company')).toEqual([]);
@@ -85,7 +87,7 @@ describe('Umstellung von Version 8 (vor Etappe 4.24)', () => {
 describe('Umstellung von Version 9 (Gewerke-Tabelle, Etappe 4.24 bis 4.28)', () => {
   it('übernimmt eigene Gewerke und merkt gelöschte Vorgaben als gelöscht', async () => {
     await createOldDatabase(9, STORES_V9, async (db) => {
-      const kept = TRADES.filter((name) => name !== 'Dach');
+      const kept = TRADES_UNTIL_4_38.filter((name) => name !== 'Dach');
       await db.table('trades').bulkAdd([...kept, 'Brandschutz', 'brandschutz'].map((name) => ({ name })));
     });
     const store = await loadStore();
@@ -103,5 +105,59 @@ describe('Umstellung von Version 9 (Gewerke-Tabelle, Etappe 4.24 bis 4.28)', () 
     const occasions = all.filter((e) => e.kind === 'occasion');
     expect(occasions.map((e) => [e.name, e.deleted])).toEqual(OCCASIONS.map((name) => [name, false]));
     store.db.close();
+  });
+});
+
+describe('Umstellung von Version 12 (kürzere Gewerke-Liste, Etappe 4.39)', () => {
+  const old = (name: string, extra: Partial<MasterEntry> = {}): MasterEntry => ({
+    uid: defaultUid('trade', name),
+    kind: 'trade',
+    name,
+    updatedAt: 0,
+    deleted: false,
+    ...extra,
+  });
+
+  it('löscht unveränderte, unbenutzte alte Vorgaben und behält, was benutzt oder geändert ist', async () => {
+    await createOldDatabase(12, STORES_V12, async (db) => {
+      await db.table('masterData').bulkAdd([
+        old('Rohbau'),
+        old('Dach'), // benutzt in einem Punkt
+        old('Estrich'), // unverändert, unbenutzt
+        old('Fliesen', { name: 'Fliesenleger', updatedAt: 5 }), // umbenannt
+        old('Fassade', { deleted: true, updatedAt: 7 }), // schon früher gelöscht
+        { uid: 'eigen-1', kind: 'trade', name: 'Brandschutz', updatedAt: 3, deleted: false },
+      ]);
+      await db.table('defects').add({ ...oldPin, id: 1, number: 1, title: 'A', importance: 'mangel', done: false, trade: ' dach ', company: '' });
+    });
+    const store = await loadStore();
+    const all = new Map((await store.allMasterEntries()).map((e) => [e.uid, e]));
+
+    expect(all.get('vorgabe:trade:estrich')).toMatchObject({ deleted: true, updatedAt: RETIRED_AT });
+    expect(all.get('vorgabe:trade:dach')).toMatchObject({ deleted: false, updatedAt: 0 });
+    expect(all.get('vorgabe:trade:fliesen')).toMatchObject({ name: 'Fliesenleger', deleted: false });
+    expect(all.get('vorgabe:trade:fassade')).toMatchObject({ deleted: true, updatedAt: 7 });
+    // Was es auf dem Gerät nie gab, kommt als Lösch-Vermerk dazu
+    expect(all.get('vorgabe:trade:schlosser')).toMatchObject({ deleted: true, updatedAt: RETIRED_AT });
+
+    const names = (await store.listMaster('trade')).map((e) => e.name).sort();
+    expect(names).toEqual([...TRADES, 'Dach', 'Fliesenleger', 'Brandschutz'].sort());
+    store.db.close();
+  });
+
+  it('eine alte Listen-Datei bringt die früheren Vorgaben nicht zurück', async () => {
+    const oldFile = TRADES_UNTIL_4_38.map((name) => old(name));
+    const expected = [...TRADES].sort();
+
+    const fresh = await freshStore(); // neu installiert
+    await fresh.mergeMaster(oldFile);
+    expect((await fresh.listMaster('trade')).map((e) => e.name).sort()).toEqual(expected);
+    fresh.db.close();
+
+    await createOldDatabase(12, STORES_V12, (db) => db.table('masterData').bulkAdd(oldFile)); // umgestellt
+    const updated = await loadStore();
+    await updated.mergeMaster(oldFile);
+    expect((await updated.listMaster('trade')).map((e) => e.name).sort()).toEqual(expected);
+    updated.db.close();
   });
 });

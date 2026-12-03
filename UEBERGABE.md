@@ -327,7 +327,7 @@ src/
 
 ## Regeln für gespeicherte Daten
 
-**Datenbank (`db.ts`):** Der Name ist `baumaengel`, aktuell gilt Version 12.
+**Datenbank (`db.ts`):** Der Name ist `baumaengel`, aktuell gilt Version 13.
 
 - Bestehende `db.version(...)`-Blöcke nie ändern. Änderungen kommen als neue Version mit `.upgrade(...)`.
 - Geänderte Felder auch in `types.ts` nachziehen.
@@ -474,6 +474,13 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   wählt, Suchen filtert, ein neuer Name lässt sich direkt hinzufügen, "Bearbeiten" löscht Einträge
   (Mängel behalten ihr Gewerk). Die Liste kommt ins Backup und wird beim Import ergänzt. Erster Test für
   die geplanten Auswahlfenster für Firmen und Namen.
+- **Kürzere Gewerke-Vorgabe (seit 4.39):** `TRADES` sind nur noch Rohbau, Trockenbau, Sanitär / Heizung,
+  Lüftung, Elektro (vorher 16, jetzt `TRADES_UNTIL_4_38`, die DB-Versionen 9 und 10 brauchen die alte Liste).
+  DB-Version 13 löscht die früheren Vorgaben (`RETIRED_TRADES`), aber nur unveränderte (`updatedAt` 0), die
+  in keinem Punkt stehen; benutzte oder umbenannte bleiben. Der Lösch-Vermerk hat den festen Zeitpunkt
+  `RETIRED_AT` und steckt auch in `defaultEntries()` (also auch bei Neuinstallationen): So bringt eine alte
+  Listen-Datei mit der unveränderten Vorgabe sie nicht zurück, eine spätere echte Änderung schon. Wer ein
+  Gewerk wieder braucht, legt es einfach neu an oder liest es über die Excel-Vorlage ein.
 - **Punkt-Menü (Schnellerfassung und Bearbeitungsfenster):** Seit 4.24 im neuen Aufbau (Aktionen der Schnellerfassung seit 4.30 untereinander: "Nächster Punkt", darunter "Nochmal setzen" und "Alle Details", dann "Schließen"): Überschrift oben,
   Foto aufnehmen und Aus Galerie nebeneinander, darunter die Miniaturen; Textbaustein als Kachel; Gewerk, Firma,
   Festgestellt und Frist als Kacheln im Raster (Firma noch als Eingabefeld mit Vorschlägen). Die Datumskacheln zeigen das Datum als Text, darüber liegt

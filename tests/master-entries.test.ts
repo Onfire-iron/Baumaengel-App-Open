@@ -1,5 +1,6 @@
 // Stammdaten-Einträge: Gleichheit von Namen, Schlüssel und das Prüfen von Einträgen aus Dateien
 import { describe, expect, it } from 'vitest';
+import { RETIRED_AT, RETIRED_TRADES, TRADES } from '../src/defects.ts';
 import { defaultEntries, defaultUid, entryKey, nameKey, readEntry } from '../src/master-entries.ts';
 
 describe('nameKey', () => {
@@ -34,14 +35,25 @@ describe('entryKey', () => {
 
 describe('defaultEntries', () => {
   it('enthält Gewerke und die Veranlassung mit festen Kennungen und updatedAt 0', () => {
-    const entries = defaultEntries();
-    expect(entries.filter((e) => e.kind === 'trade')).toHaveLength(16);
+    const entries = defaultEntries().filter((e) => !e.deleted);
+    expect(entries.filter((e) => e.kind === 'trade').map((e) => e.name)).toEqual(TRADES);
     expect(entries.filter((e) => e.kind === 'occasion')).toHaveLength(1);
     for (const entry of entries) {
       expect(entry.uid).toBe(defaultUid(entry.kind, entry.name));
       expect(entry.updatedAt).toBe(0);
-      expect(entry.deleted).toBe(false);
     }
+  });
+
+  it('enthält die früheren Gewerke als Lösch-Vermerk mit festem Zeitpunkt', () => {
+    const retired = defaultEntries().filter((e) => e.deleted);
+    expect(retired.map((e) => e.name)).toEqual(RETIRED_TRADES);
+    expect(retired.map((e) => e.name)).toContain('Dach');
+    for (const entry of retired) {
+      expect(entry.uid).toBe(defaultUid('trade', entry.name));
+      expect(entry.updatedAt).toBe(RETIRED_AT);
+    }
+    // Was weiterhin vorgegeben ist, wird nicht gelöscht
+    expect(retired.some((e) => TRADES.includes(e.name))).toBe(false);
   });
 });
 

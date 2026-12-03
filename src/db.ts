@@ -4,8 +4,8 @@
 
 import Dexie from 'dexie';
 import type { EntityTable } from 'dexie';
-import { DEFAULT_TEXT_BLOCKS, IMPORTANCE, TRADES, readMarking } from './defects.ts';
-import { defaultEntries, defaultUid, entryKey, nameKey, newUid } from './master-entries.ts';
+import { DEFAULT_TEXT_BLOCKS, IMPORTANCE, RETIRED_AT, TRADES_UNTIL_4_38, readMarking } from './defects.ts';
+import { defaultEntries, defaultUid, entryKey, nameKey, newUid, retiredEntries } from './master-entries.ts';
 import type { PartyKey } from './parties.ts';
 import type {
   Defect,
@@ -178,7 +178,7 @@ db.version(9)
     await tx.table('defects').toCollection().modify((pin) => {
       pin.importance = readMarking(pin).importance;
     });
-    await tx.table('trades').bulkAdd(TRADES.map((name) => ({ name })));
+    await tx.table('trades').bulkAdd(TRADES_UNTIL_4_38.map((name) => ({ name })));
   });
 
 // Stammdaten (Etappe 4.29): Die Gewerke ziehen in die gemeinsame Tabelle masterData um und bekommen
@@ -191,7 +191,8 @@ db.version(10)
     trades: null,
   })
   .upgrade(async (tx) => {
-    const defaults = new Set(TRADES.map(nameKey));
+    // Mit der damaligen Vorgabe, die heutige räumt Version 13 auf
+    const defaults = new Set(TRADES_UNTIL_4_38.map(nameKey));
     const now = Date.now();
     const entries = new Map<string, MasterEntry>();
     for (const { name } of await tx.table('trades').toArray()) {
@@ -202,8 +203,9 @@ db.version(10)
       }
     }
     // Gelöschte Vorgaben bekommen einen Lösch-Vermerk, sonst kämen sie beim Abgleich zurück
-    for (const entry of defaultEntries().filter((e) => e.kind === 'trade')) {
-      if (!entries.has(nameKey(entry.name))) entries.set(nameKey(entry.name), { ...entry, deleted: true, updatedAt: now });
+    for (const name of TRADES_UNTIL_4_38) {
+      if (entries.has(nameKey(name))) continue;
+      entries.set(nameKey(name), { uid: defaultUid('trade', name), kind: 'trade', name, updatedAt: now, deleted: true });
     }
     await tx.table('masterData').bulkAdd([...entries.values()]);
   });
@@ -247,6 +249,26 @@ db.version(11).stores({}).upgrade(async (tx) => {
 db.version(12).stores({}).upgrade(async (tx) => {
   const known = new Set((await tx.table('masterData').toCollection().primaryKeys()) as string[]);
   await tx.table('masterData').bulkAdd(defaultEntries().filter((entry) => !known.has(entry.uid)));
+});
+
+// Kürzere Gewerke-Liste (Etappe 4.39): Neue Vorgaben kommen dazu. Die früheren Vorgaben werden
+// gelöscht, aber nur, wenn sie unverändert sind (updatedAt 0) und kein Punkt sie benutzt; was jemand
+// geändert hat oder was in einem Mangel steht, bleibt. Der Lösch-Vermerk trägt den festen Zeitpunkt
+// RETIRED_AT, auf allen Geräten derselbe (master-entries.ts, retiredEntries).
+db.version(13).stores({}).upgrade(async (tx) => {
+  const table = tx.table('masterData');
+  const used = new Set<string>();
+  for (const pin of await tx.table('defects').toArray()) if (pin.trade) used.add(nameKey(pin.trade));
+  const known = new Set((await table.toCollection().primaryKeys()) as string[]);
+  for (const retired of retiredEntries()) {
+    const entry: MasterEntry | undefined = await table.get(retired.uid);
+    if (!entry) await table.add(retired);
+    else if (!entry.deleted && entry.updatedAt === 0 && !used.has(nameKey(entry.name))) {
+      await table.put({ ...entry, deleted: true, updatedAt: RETIRED_AT });
+    }
+    known.add(retired.uid);
+  }
+  await table.bulkAdd(defaultEntries().filter((entry) => !known.has(entry.uid)));
 });
 
 // Läuft nur beim allerersten Start, sonst übernehmen das die Umstellungen oben

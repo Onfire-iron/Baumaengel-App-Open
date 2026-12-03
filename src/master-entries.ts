@@ -11,7 +11,7 @@
 // Gespeichert in der Tabelle masterData (db.ts), als Datei weitergegeben über master-data.ts.
 
 import { OCCASIONS } from './control-fields.ts';
-import { TRADES } from './defects.ts';
+import { RETIRED_AT, RETIRED_TRADES, TRADES } from './defects.ts';
 import { normalize } from './search.ts';
 import type { MasterEntry, MasterKind, TextBlockType } from './types.ts';
 
@@ -57,11 +57,27 @@ export function newUid(): string {
   return [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Die Vorgaben haben updatedAt 0: Jede echte Änderung auf irgendeinem Gerät ist neuer
+// Die Vorgaben haben updatedAt 0: Jede echte Änderung auf irgendeinem Gerät ist neuer.
+// Dazu kommen die früheren Vorgaben als Lösch-Vermerk (retiredEntries).
 export function defaultEntries(): MasterEntry[] {
-  return MASTER_KINDS.flatMap((kind) =>
-    DEFAULTS[kind].map((name) => ({ uid: defaultUid(kind, name), kind, name, updatedAt: 0, deleted: false }))
-  );
+  return [
+    ...MASTER_KINDS.flatMap((kind) =>
+      DEFAULTS[kind].map((name) => ({ uid: defaultUid(kind, name), kind, name, updatedAt: 0, deleted: false }))
+    ),
+    ...retiredEntries(),
+  ];
+}
+
+// Frühere Vorgaben, gelöscht zum festen Zeitpunkt RETIRED_AT. Kommt eine alte Listen-Datei mit der
+// unveränderten Vorgabe (updatedAt 0), gewinnt der Lösch-Vermerk; was jemand danach geändert hat, nicht.
+export function retiredEntries(): MasterEntry[] {
+  return RETIRED_TRADES.map((name) => ({
+    uid: defaultUid('trade', name),
+    kind: 'trade',
+    name,
+    updatedAt: RETIRED_AT,
+    deleted: true,
+  }));
 }
 
 // Ein Eintrag aus einer Datei: Wert für Wert prüfen, unbrauchbare fallen weg

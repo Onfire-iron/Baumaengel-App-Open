@@ -68,15 +68,15 @@ describe('mergeMaster', () => {
   });
 
   it('übernimmt Löschungen von anderen Geräten, auch für Vorgaben', async () => {
-    const result = await store.mergeMaster([entry({ uid: 'vorgabe:trade:dach', kind: 'trade', name: 'Dach', deleted: true, updatedAt: 5 })]);
+    const result = await store.mergeMaster([entry({ uid: 'vorgabe:trade:elektro', kind: 'trade', name: 'Elektro', deleted: true, updatedAt: 5 })]);
     expect(result.changed).toBe(1);
-    expect((await store.listMaster('trade')).some((e) => e.name === 'Dach')).toBe(false);
+    expect((await store.listMaster('trade')).some((e) => e.name === 'Elektro')).toBe(false);
   });
 
   it('eine Vorgabe ohne Änderung überschreibt keine eigene Änderung', async () => {
-    await store.deleteMaster('vorgabe:trade:dach');
-    await store.mergeMaster([entry({ uid: 'vorgabe:trade:dach', kind: 'trade', name: 'Dach', updatedAt: 0 })]);
-    expect((await store.listMaster('trade')).some((e) => e.name === 'Dach')).toBe(false);
+    await store.deleteMaster('vorgabe:trade:elektro');
+    await store.mergeMaster([entry({ uid: 'vorgabe:trade:elektro', kind: 'trade', name: 'Elektro', updatedAt: 0 })]);
+    expect((await store.listMaster('trade')).some((e) => e.name === 'Elektro')).toBe(false);
   });
 
   it('gleichnamige Personen verschiedener Firmen bleiben getrennt', async () => {

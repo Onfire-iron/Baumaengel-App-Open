@@ -33,8 +33,13 @@ const OLD_IMPORTANCE = new Map<unknown, Importance>([
   ['hinweis', 'hinweis'],
 ]);
 
-// Erste Einträge der Gewerke-Liste. Sie lassen sich in der App ergänzen und löschen.
-export const TRADES = [
+// Erste Einträge der Gewerke-Liste (seit Etappe 4.39 gekürzt). Sie lassen sich in der App
+// ergänzen und löschen.
+export const TRADES = ['Rohbau', 'Trockenbau', 'Sanitär / Heizung', 'Lüftung', 'Elektro'];
+
+// Die Vorgabe bis Etappe 4.38. Die Datenbank-Umstellungen 9 und 10 brauchen sie noch, und die
+// Einträge, die nicht mehr in TRADES stehen, werden mit Version 13 entfernt (RETIRED_TRADES).
+export const TRADES_UNTIL_4_38 = [
   'Rohbau',
   'Abdichtung',
   'Dach',
@@ -52,6 +57,11 @@ export const TRADES = [
   'Schlosser',
   'Außenanlagen',
 ];
+
+// Nicht mehr vorgegebene Gewerke. Sie bleiben als Lösch-Vermerk mit festem Zeitpunkt (RETIRED_AT)
+// stehen, damit eine alte Listen-Datei sie nicht wieder einschleust (master-entries.ts, defaultEntries).
+export const RETIRED_TRADES = TRADES_UNTIL_4_38.filter((name) => !TRADES.includes(name));
+export const RETIRED_AT = Date.UTC(2026, 11, 3); // 3.12.2026, Etappe 4.39
 
 // Erste Textbausteine. Sie lassen sich in der App löschen und ergänzen.
 export const DEFAULT_TEXT_BLOCKS = [

@@ -23,6 +23,9 @@ export const STORES_V8: Record<string, string> = {
 
 export const STORES_V9 = { ...STORES_V8, trades: '++id' };
 
+// Ab Version 10 bis 12: Stammdaten statt Gewerke-Tabelle
+export const STORES_V12 = { ...STORES_V8, masterData: 'uid, kind' };
+
 export async function createOldDatabase(
   version: number,
   stores: Record<string, string>,
