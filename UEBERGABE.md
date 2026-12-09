@@ -63,11 +63,12 @@ Einstellungen in `vitest.config.ts`, Tests in `tests/`:
 
 | Datei | Prüft |
 |---|---|
-| `migrations.test.ts` | Erster Start und die Umstellung alter Datenbanken (Version 8 und 9) bis zur aktuellen |
-| `backup.test.ts` | Backup sichern und auf leerem Gerät einlesen (alle Felder, Fotos, Nummern), Sammelbackup, Backups der Version 2, fremde und beschädigte Dateien |
+| `migrations.test.ts` | Erster Start und die Umstellung alter Datenbanken (Version 8, 9, 12 und 13) bis zur aktuellen |
+| `backup.test.ts` | Backup sichern und auf leerem Gerät einlesen (alle Felder, Fotos, Nummern), Sammelbackup, Backups der Version 2, Kennungen beim Umzug und bei Kopien, fremde und beschädigte Dateien |
 | `master-entries.test.ts` | Gleichheit von Namen (`nameKey`, `entryKey`), Vorgaben, Prüfen von Einträgen aus Dateien |
 | `master-merge.test.ts` | Stammdaten anlegen und zusammenführen (`addMaster`, `mergeMaster`) |
 | `list-import.test.ts` | Excel lesen (beide Speicherarten) und den Import mit allen Zeilen-Zuständen |
+| `uids.test.ts` | Neue uids für jeden Eintrag, Änderungszeiten (was zählt als Änderung, was nicht), uid nur einmal |
 | `text-blocks.test.ts` | Textbausteine nach Kategorie, Notiz-Zeilen ein/aus (auch mehrzeilig), Piktogramme |
 | `history.test.ts` | Rückgängig/Wiederholen, Zusammenfassen beim Tippen, Grenze von 50 Schritten |
 | `control-fields.test.ts` | Aufzählungen erkennen, Vorgabe der Veranlassung |
@@ -329,13 +330,24 @@ src/
 
 ## Regeln für gespeicherte Daten
 
-**Datenbank (`db.ts`):** Der Name ist `baumaengel`, aktuell gilt Version 13.
+**Datenbank (`db.ts`):** Der Name ist `baumaengel`, aktuell gilt Version 14.
 
 - Bestehende `db.version(...)`-Blöcke nie ändern. Änderungen kommen als neue Version mit `.upgrade(...)`.
 - Geänderte Felder auch in `types.ts` nachziehen.
 - PDFs und Fotos liegen als `ArrayBuffer`, weil Safari mit Blobs in IndexedDB Probleme hatte.
+- **Zwei Kennungen (seit 4.42, DB-Version 14):** `id` ist die fortlaufende Nummer auf diesem Gerät, und nur
+  darüber verweisen die Daten hier aufeinander (`projectId`, `planId`, `pinId`, `lastPlanId`,
+  `inspectedPlanIds`). `uid` (eindeutiger Index `&uid` in projects, planMeta, defects, photos) ist weltweit
+  eindeutig und auf allen Geräten gleich; daran erkennen Backup und später der SharePoint-Abgleich einen
+  Eintrag wieder. Regel: innen ids, nach außen uids. Neue uids vergeben `addProject`, `addPlan`, `addPin`
+  und `addPhoto` (außer ein Backup bringt sie mit). `updatedAt` gibt es jetzt auch bei Plänen, Mängeln und
+  Fotos: `savePin`, `restorePin` (Rückgängig gilt als neue Änderung), `updatePhoto`, `replacePlan` und
+  `setPlanOrder` (nur verschobene Pläne) setzen es; Seitenzahl und Vorschau eines Plans nicht, die ergänzt
+  jedes Gerät selbst. Lösch-Vermerke gibt es bei Projektdaten bewusst nicht (anders als bei den
+  Stammdaten): Ein Projekt bearbeitet immer nur ein Gerät (geplante Reservierung), dessen Stand gilt als
+  Ganzes, was darin fehlt, ist gelöscht.
 
-**Backup (`backup.ts`):** Ein ZIP mit `projekt.json`, `plaene/`, `fotos/` und `bericht/`, aktuell Format-Version 9.
+**Backup (`backup.ts`):** Ein ZIP mit `projekt.json`, `plaene/`, `fotos/` und `bericht/`, aktuell Format-Version 10.
 
 - Alte Backups müssen importierbar bleiben: ohne Nummern, mit `status` statt Wichtigkeit, Fotos nur
   als Dateiname, ohne `report`, `textBlocks`, `trades` und `createdBy`, mit den alten Stufen
@@ -345,6 +357,10 @@ src/
 - Bei Änderungen am Format `VERSION` erhöhen. `BackupFile` beschreibt, was geschrieben wird,
   `IncomingBackupFile`, was ankommen kann.
 - Ein Import legt immer ein neues Projekt an und überschreibt nie ein vorhandenes.
+- Kennungen (seit Version 10): Projekt, Pläne, Mängel und Fotos bringen `uid` und `updatedAt` mit. Sind alle
+  uids gültig, untereinander verschieden und auf dem Gerät noch frei (`keptUids`, `uidsInUse`), behält der
+  Import sie, z. B. beim Umzug auf ein neues Gerät oder eine neue Adresse. Sonst (zweiter Import desselben
+  Backups, ältere Backups ohne uids) bekommt alles neue uids: Es ist dann eine Kopie.
 
 **Sammelbackup ("Alle sichern" auf der Startseite):** Alle Projekte in einem ZIP. Jedes Projekt liegt in
 einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen Backups, dazu kommt

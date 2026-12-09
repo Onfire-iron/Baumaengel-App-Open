@@ -24,7 +24,7 @@ const oldPin = {
 describe('Erster Start', () => {
   it('legt Gewerke und Veranlassung als Vorgaben an', async () => {
     const store = await freshStore();
-    expect(store.db.verno).toBe(13);
+    expect(store.db.verno).toBe(14);
     expect((await store.listMaster('trade')).map((e) => e.name).sort()).toEqual([...TRADES].sort());
     expect((await store.listMaster('occasion')).map((e) => e.name)).toEqual(OCCASIONS);
     expect(await store.listMaster('company')).toEqual([]);
@@ -159,5 +159,53 @@ describe('Umstellung von Version 12 (kürzere Gewerke-Liste, Etappe 4.39)', () =
     await updated.mergeMaster(oldFile);
     expect((await updated.listMaster('trade')).map((e) => e.name).sort()).toEqual(expected);
     updated.db.close();
+  });
+});
+
+describe('Umstellung von Version 13 (feste Kennungen, Etappe 4.42)', () => {
+  it('gibt Projekten, Plänen, Mängeln und Fotos eine uid und Änderungszeit, Verweise bleiben', async () => {
+    await createOldDatabase(13, STORES_V12, async (db) => {
+      await db.table('projects').bulkAdd([
+        { id: 1, name: 'A', createdAt: 1, updatedAt: 1000, nextDefectNumber: 3, division: null },
+        { id: 2, name: 'B', createdAt: 1, updatedAt: 2000, nextDefectNumber: 2, division: null },
+      ]);
+      await db.table('planMeta').bulkAdd([
+        { id: 1, projectId: 1, name: 'EG', pageCount: 1, createdAt: 1, position: 0 },
+        { id: 2, projectId: 2, name: 'OG', pageCount: 1, createdAt: 1, position: 0 },
+      ]);
+      await db.table('defects').bulkAdd([
+        { ...oldPin, id: 1, projectId: 1, planId: 1, number: 1, title: 'A1', importance: 'mangel', done: false, company: '' },
+        { ...oldPin, id: 2, projectId: 1, planId: 1, number: 2, title: 'A2', importance: 'mangel', done: false, company: '' },
+        { ...oldPin, id: 3, projectId: 2, planId: 2, number: 1, title: 'B1', importance: 'mangel', done: false, company: '' },
+      ]);
+      await db.table('photos').bulkAdd([
+        { id: 1, pinId: 1, data: new ArrayBuffer(1) },
+        { id: 2, pinId: 3, data: new ArrayBuffer(1) },
+      ]);
+    });
+    const store = await loadStore();
+    const projects = await Promise.all([1, 2].map((id) => store.getProject(id)));
+    const plans = [...(await store.listPlans(1)), ...(await store.listPlans(2))];
+    const pins = [...(await store.listPins(1)), ...(await store.listPins(2))];
+    const photos = [...(await store.getPhotos(1)), ...(await store.getPhotos(3))];
+
+    const uids = [...projects, ...plans, ...pins, ...photos].map((e) => e!.uid);
+    expect(uids.every((uid) => /^[\w-]{16,}$/.test(uid))).toBe(true);
+    expect(new Set(uids).size).toBe(uids.length);
+    // Änderungszeit: die des Projekts
+    expect(plans.map((p) => p.updatedAt)).toEqual([1000, 2000]);
+    expect(pins.map((p) => p.updatedAt)).toEqual([1000, 1000, 2000]);
+    expect(photos.map((p) => p.updatedAt)).toEqual([1000, 2000]);
+    // ids und Verweise unverändert
+    expect(pins.map((p) => [p.id, p.projectId, p.planId, p.title])).toEqual([
+      [1, 1, 1, 'A1'],
+      [2, 1, 1, 'A2'],
+      [3, 2, 2, 'B1'],
+    ]);
+    expect(photos.map((p) => [p.id, p.pinId])).toEqual([
+      [1, 1],
+      [2, 3],
+    ]);
+    store.db.close();
   });
 });

@@ -55,7 +55,8 @@ const FORMAT = 'baumaengel-backup';
 // 8: Stufen Mangel, Hinweis, Intern statt Wichtig, Relevant, Hinweis (ältere werden umgesetzt,
 //    siehe readMarking) und die Gewerke-Liste
 // 9: Angaben zur Baukontrolle im Teil "report", siehe control-fields.ts
-const VERSION = 9;
+// 10: feste Kennungen (uid) und Änderungszeiten für Projekt, Pläne, Mängel und Fotos, siehe types.ts
+const VERSION = 10;
 
 const COLLECTION_FORMAT = 'baumaengel-sammelbackup';
 const COLLECTION_VERSION = 1;
@@ -152,6 +153,7 @@ async function writeProject(
     version: VERSION,
     exportedAt: startedAt,
     project: {
+      uid: project.uid,
       name: project.name,
       createdAt: project.createdAt,
       updatedAt: project.updatedAt,
@@ -168,7 +170,7 @@ async function writeProject(
     onProgress?.(`Plan ${index + 1} von ${plans.length} wird gesichert …`);
     const file = `plaene/plan-${index + 1}.pdf`;
     await addBytes(file, await store.getPlanData(plan.id));
-    backup.plans.push({ id: plan.id, name: plan.name, pageCount: plan.pageCount, file });
+    backup.plans.push({ id: plan.id, uid: plan.uid, updatedAt: plan.updatedAt, name: plan.name, pageCount: plan.pageCount, file });
   }
 
   for (const [index, pin] of pins.entries()) {
@@ -178,9 +180,11 @@ async function writeProject(
     for (const [photoIndex, photo] of photos.entries()) {
       const file = `fotos/mangel-${index + 1}-foto-${photoIndex + 1}.jpg`;
       await addBytes(file, photo.data);
-      files.push({ file, caption: photo.caption ?? '', marks: photo.marks ?? [] });
+      files.push({ uid: photo.uid, updatedAt: photo.updatedAt, file, caption: photo.caption ?? '', marks: photo.marks ?? [] });
     }
     backup.defects.push({
+      uid: pin.uid,
+      updatedAt: pin.updatedAt,
       number: pin.number,
       trade: pin.trade,
       company: pin.company,
@@ -313,6 +317,29 @@ function checkFormat(backup: IncomingBackupFile | undefined): asserts backup is 
   }
 }
 
+// Eine Kennung aus dem Backup: Text aus Buchstaben, Ziffern, "-" und ":" (wie newUid und die Vorgaben)
+const UID = /^[\w:-]{1,200}$/;
+
+// Die Kennungen des Backups, wenn sie vollständig, gültig, untereinander verschieden und auf diesem
+// Gerät noch frei sind (true). Ältere Backups (vor Version 10) haben keine, dann entstehen neue.
+async function keptUids(backup: IncomingBackupFile): Promise<boolean> {
+  const all: unknown[] = [backup.project.uid];
+  for (const plan of backup.plans) all.push(plan.uid);
+  for (const defect of backup.defects) {
+    all.push(defect.uid);
+    for (const photo of defect.photos ?? []) all.push(typeof photo === 'string' ? undefined : photo.uid);
+  }
+  if (!all.every((uid) => typeof uid === 'string' && UID.test(uid))) return false;
+  const uids = all as string[];
+  if (new Set(uids).size !== uids.length) return false;
+  return !(await store.uidsInUse(uids));
+}
+
+// Änderungszeit aus dem Backup, wenn sie brauchbar ist (sonst setzt die Datenbank die aktuelle)
+function time(value: unknown): { updatedAt?: number } {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? { updatedAt: value } : {};
+}
+
 // Legt ein Projekt aus dem Ordner folder neu an.
 // Das Projekt bleibt versteckt ("importing"), bis wirklich alles eingelesen ist.
 async function importProjectFrom(entries: Entries, folder: string, onProgress?: ProgressCallback): Promise<number> {
@@ -333,14 +360,22 @@ async function importProjectFrom(entries: Entries, folder: string, onProgress?: 
     const name = names.includes(backup.project.name as string)
       ? `${backup.project.name} (Import ${new Date().toLocaleDateString('de-DE')})`
       : String(backup.project.name);
+    // Kennungen: Gibt es sie hier noch nicht (z. B. Umzug auf ein neues Gerät), bleiben sie erhalten,
+    // damit der Abgleich das Projekt wiedererkennt. Sonst ist es eine Kopie und bekommt neue.
+    const uids = await keptUids(backup);
     // Ältere Backups und unbekannte Bereiche: ohne Bereich
-    projectId = await store.addProject(name, { importing: true, division: readDivision(backup.project.division) });
+    projectId = await store.addProject(name, {
+      importing: true,
+      division: readDivision(backup.project.division),
+      ...(uids ? { uid: backup.project.uid as string } : {}),
+    });
 
     const planIds = new Map<number, number>(); // alte id aus dem Backup -> neue id
     for (const [index, plan] of backup.plans.entries()) {
       onProgress?.(`Plan ${index + 1} von ${backup.plans.length} wird eingelesen …`);
       const data = await readBytes(plan.file);
-      planIds.set(plan.id, await store.addPlan(projectId, String(plan.name), data, plan.pageCount ?? null));
+      const extra = { ...(uids ? { uid: plan.uid as string } : {}), ...time(plan.updatedAt) };
+      planIds.set(plan.id, await store.addPlan(projectId, String(plan.name), data, plan.pageCount ?? null, extra));
     }
 
     for (const [index, defect] of backup.defects.entries()) {
@@ -352,6 +387,8 @@ async function importProjectFrom(entries: Entries, folder: string, onProgress?: 
       const pinId = await store.addPin({
         projectId,
         number,
+        ...(uids ? { uid: defect.uid as string } : {}),
+        ...time(defect.updatedAt),
         ...readDetails(defect),
         planId: planIds.get(defect.planId)!,
         page: Number(defect.page) || 1,
@@ -365,6 +402,8 @@ async function importProjectFrom(entries: Entries, folder: string, onProgress?: 
         // Alte Backups führen hier nur den Dateinamen
         const photo: IncomingBackupPhoto = typeof entry === 'string' ? { file: entry } : entry;
         await store.addPhoto({ id: pinId, projectId: projectId! }, await readBytes(photo.file), {
+          ...(uids ? { uid: photo.uid as string } : {}),
+          ...time(photo.updatedAt),
           caption: String(photo.caption ?? ''),
           marks: readMarks(photo.marks),
         });

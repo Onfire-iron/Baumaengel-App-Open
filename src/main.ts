@@ -401,8 +401,7 @@ fileInput.addEventListener('change', async () => {
       const id = await store.addPlan(projectId, name, data, pageCount);
       // Wer währenddessen das Projekt verlassen hat, bekommt die Pläne beim nächsten Öffnen
       if (currentProject?.id !== projectId) continue;
-      const position = plans.reduce((max, plan) => Math.max(max, plan.position + 1), 0);
-      const plan: Plan = { id, projectId, name, pageCount, createdAt: Date.now(), position };
+      const plan = (await store.getPlan(id))!; // mit Reihenfolge, uid und Zeitstempel aus der Datenbank
       plans.push(plan);
       added.push(plan);
     } catch (err) {

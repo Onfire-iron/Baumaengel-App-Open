@@ -271,6 +271,42 @@ db.version(13).stores({}).upgrade(async (tx) => {
   await table.bulkAdd(defaultEntries().filter((entry) => !known.has(entry.uid)));
 });
 
+// Feste Kennungen für den Abgleich (Etappe 4.42): Projekte, Pläne, Mängel und Fotos bekommen eine
+// weltweit eindeutige uid und eine Änderungszeit (Projekte haben updatedAt schon), siehe types.ts.
+// Die ids bleiben: Über sie verweisen die Daten auf diesem Gerät weiter aufeinander. Vorhandene
+// Einträge bekommen als Änderungszeit die ihres Projekts. Lösch-Vermerke gibt es hier bewusst nicht:
+// Ein Projekt bearbeitet immer nur ein Gerät (Reservierung), und dessen Stand gilt als Ganzes.
+db.version(14)
+  .stores({
+    projects: '++id, &uid',
+    planMeta: '++id, projectId, &uid',
+    defects: '++id, projectId, planId, &uid',
+    photos: '++id, pinId, &uid',
+  })
+  .upgrade(async (tx) => {
+    const now = Date.now();
+    const projectTimes = new Map<number, number>();
+    const pinProjects = new Map<number, number>();
+    const timeOf = (projectId: number | undefined) => projectTimes.get(projectId ?? -1) ?? now;
+    await tx.table('projects').toCollection().modify((project) => {
+      project.uid ??= newUid();
+      projectTimes.set(project.id, project.updatedAt ?? now);
+    });
+    await tx.table('planMeta').toCollection().modify((plan) => {
+      plan.uid ??= newUid();
+      plan.updatedAt ??= timeOf(plan.projectId);
+    });
+    await tx.table('defects').toCollection().modify((pin) => {
+      pin.uid ??= newUid();
+      pin.updatedAt ??= timeOf(pin.projectId);
+      pinProjects.set(pin.id, pin.projectId);
+    });
+    await tx.table('photos').toCollection().modify((photo) => {
+      photo.uid ??= newUid();
+      photo.updatedAt ??= timeOf(pinProjects.get(photo.pinId));
+    });
+  });
+
 // Läuft nur beim allerersten Start, sonst übernehmen das die Umstellungen oben
 db.on('populate', async (tx) => {
   await tx.table('textBlocks').bulkAdd(DEFAULT_TEXT_BLOCKS.map((text) => ({ text })));
@@ -288,9 +324,10 @@ export function getProject(id: number) {
   return db.projects.get(id);
 }
 
-export function addProject(name: string, extra: Partial<Project> = {}) {
+// extra.uid: nur beim Einlesen eines Backups, sonst entsteht eine neue
+export function addProject(name: string, extra: Partial<Omit<Project, 'id'>> = {}) {
   const now = Date.now();
-  return db.projects.add({ name, createdAt: now, updatedAt: now, nextDefectNumber: 1, ...extra });
+  return db.projects.add({ uid: newUid(), name, createdAt: now, updatedAt: now, nextDefectNumber: 1, ...extra });
 }
 
 export function updateProject(id: number, changes: Partial<Project>) {
@@ -395,16 +432,36 @@ export async function listPlans(projectId: number) {
   return plans.sort((a, b) => a.position - b.position || a.id - b.id);
 }
 
-// Ein neuer Plan kommt ans Ende der Liste
-export function addPlan(projectId: number, name: string, data: ArrayBuffer, pageCount: number | null) {
+// Ein neuer Plan kommt ans Ende der Liste. extra: uid und updatedAt aus einem Backup
+export function addPlan(
+  projectId: number,
+  name: string,
+  data: ArrayBuffer,
+  pageCount: number | null,
+  extra: Partial<Pick<Plan, 'uid' | 'updatedAt'>> = {}
+) {
   return db.transaction('rw', db.projects, db.planMeta, db.planData, async () => {
     const others = await db.planMeta.where('projectId').equals(projectId).toArray();
     const position = others.reduce((max, plan) => Math.max(max, plan.position + 1), 0);
-    const planId = await db.planMeta.add({ projectId, name, pageCount, createdAt: Date.now(), position });
+    const now = Date.now();
+    const planId = await db.planMeta.add({
+      uid: newUid(),
+      projectId,
+      name,
+      pageCount,
+      createdAt: now,
+      updatedAt: now,
+      position,
+      ...extra,
+    });
     await db.planData.add({ planId, data });
     await touchProject(projectId);
     return planId;
   });
+}
+
+export function getPlan(planId: number) {
+  return db.planMeta.get(planId);
 }
 
 export async function getPlanData(planId: number) {
@@ -416,22 +473,30 @@ export async function getPlanData(planId: number) {
 // wandern die Mängel von den weggefallenen Seiten auf die letzte Seite.
 export function replacePlan(plan: Plan, name: string, data: ArrayBuffer, pageCount: number) {
   return db.transaction('rw', db.projects, db.planMeta, db.planData, db.defects, async () => {
+    const now = Date.now();
     await db.planData.put({ planId: plan.id, data });
-    await db.planMeta.update(plan.id, { name, pageCount, thumb: null }); // Vorschau neu erzeugen
+    await db.planMeta.update(plan.id, { name, pageCount, thumb: null, updatedAt: now }); // Vorschau neu erzeugen
     await db.defects
       .where('planId')
       .equals(plan.id)
       .filter((pin) => pin.page > pageCount)
-      .modify({ page: pageCount });
+      .modify({ page: pageCount, updatedAt: now });
     await touchProject(plan.projectId);
   });
 }
 
-// Speichert die Reihenfolge aus dem Plan-Menü: Die Liste nennt alle Pläne eines Projekts
+// Speichert die Reihenfolge aus dem Plan-Menü: Die Liste nennt alle Pläne eines Projekts.
+// Als geändert gelten nur die Pläne, die wirklich an eine andere Stelle gerückt sind.
 export function setPlanOrder(planIds: number[]) {
-  return db.transaction('rw', db.planMeta, () =>
-    Promise.all(planIds.map((id, position) => db.planMeta.update(id, { position })))
-  );
+  return db.transaction('rw', db.planMeta, async () => {
+    const now = Date.now();
+    const plans = await db.planMeta.bulkGet(planIds);
+    await Promise.all(
+      planIds.map((id, position) =>
+        plans[position]?.position === position ? null : db.planMeta.update(id, { position, updatedAt: now })
+      )
+    );
+  });
 }
 
 export function setPlanPageCount(planId: number, pageCount: number) {
@@ -463,11 +528,14 @@ export async function listPins(projectId: number) {
 
 // Vergibt die nächste freie Nummer, außer der Mangel bringt schon eine mit (Backup).
 // Der Zähler läuft nur vorwärts, die Nummer eines gelöschten Mangels kommt nie wieder.
-export function addPin(pin: NewDefect) {
+// Ergänzt dabei auch uid und updatedAt am übergebenen Objekt (außer sie kommen aus einem Backup).
+export function addPin(pin: NewDefect & { updatedAt?: number }) {
   return db.transaction('rw', db.projects, db.defects, async () => {
     const project = await db.projects.get(pin.projectId);
     const next = project!.nextDefectNumber ?? 1;
     pin.number ??= next;
+    pin.uid ??= newUid();
+    pin.updatedAt ??= Date.now();
     await db.projects.update(pin.projectId, {
       nextDefectNumber: Math.max(next, pin.number + 1),
       updatedAt: Date.now(),
@@ -478,14 +546,17 @@ export function addPin(pin: NewDefect) {
 
 export function savePin(pin: Defect) {
   touchProject(pin.projectId);
+  pin.updatedAt = Date.now();
   return db.defects.put(pin);
 }
 
 // Rückgängig/Wiederholen (history.ts): bringt einen Mangel genau auf einen früheren Stand, mit
 // derselben id und Nummer. photos: die Fotos des Mangels genau auf diesen Stand bringen (fehlt = Fotos
 // bleiben, wie sie sind). Der Zähler für neue Nummern läuft dabei mit.
+// Der frühere Stand gilt als neue Änderung (updatedAt jetzt), damit ihn der Abgleich weitergibt.
 export function restorePin(pin: Defect, photos?: Photo[]) {
   return db.transaction('rw', db.projects, db.defects, db.photos, async () => {
+    pin.updatedAt = Date.now();
     await db.defects.put(pin);
     if (photos) {
       await db.photos.where('pinId').equals(pin.id).delete();
@@ -532,23 +603,35 @@ export function countPhotos(pinId: number) {
   return db.photos.where('pinId').equals(pinId).count();
 }
 
+// details: Bildunterschrift und Markierungen, beim Einlesen eines Backups auch uid und updatedAt
 export function addPhoto(
   pin: Pick<Defect, 'id' | 'projectId'>,
   data: ArrayBuffer,
-  details: Pick<Photo, 'caption' | 'marks'> = {}
+  details: Partial<Pick<Photo, 'caption' | 'marks' | 'uid' | 'updatedAt'>> = {}
 ) {
   touchProject(pin.projectId);
-  return db.photos.add({ pinId: pin.id, data, ...details });
+  return db.photos.add({ uid: newUid(), updatedAt: Date.now(), pinId: pin.id, data, ...details });
 }
 
 export function updatePhoto(id: number, projectId: number, changes: Partial<Photo>) {
   touchProject(projectId);
-  return db.photos.update(id, changes);
+  return db.photos.update(id, { ...changes, updatedAt: Date.now() });
 }
 
 export function deletePhoto(id: number, projectId: number) {
   touchProject(projectId);
   return db.photos.delete(id);
+}
+
+// ---------- Kennungen ----------
+
+// Gibt es eine dieser uids schon auf dem Gerät? (Backup: dann wird es eine Kopie mit neuen uids)
+export async function uidsInUse(uids: string[]): Promise<boolean> {
+  if (!uids.length) return false;
+  for (const table of [db.projects, db.planMeta, db.defects, db.photos] as const) {
+    if ((await (table as Dexie.Table).where('uid').anyOf(uids).count()) > 0) return true;
+  }
+  return false;
 }
 
 // ---------- Textbausteine ----------

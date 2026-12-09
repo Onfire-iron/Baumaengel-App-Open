@@ -6,6 +6,8 @@ import type { Defect } from '../src/types.ts';
 
 const pin = (title: string): Defect => ({
   id: 1,
+  uid: 'mangel-1',
+  updatedAt: 0,
   projectId: 1,
   planId: 1,
   number: 1,

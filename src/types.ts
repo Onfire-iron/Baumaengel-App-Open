@@ -13,8 +13,14 @@ export type Importance = 'mangel' | 'hinweis' | 'intern';
 // Ein Datum als Text im Format JJJJ-MM-TT, null = kein Datum. Siehe defects.ts
 export type IsoDate = string | null;
 
+// Kennungen (seit Etappe 4.42): id ist die fortlaufende Nummer der Datenbank auf diesem Gerät, und nur
+// darüber verweisen die Daten hier aufeinander (projectId, planId, pinId). uid ist dagegen weltweit
+// eindeutig und auf allen Geräten gleich: Daran erkennt der Abgleich (Backup, später SharePoint) einen
+// Eintrag wieder. updatedAt: letzte Änderung in Millisekunden. Siehe db.ts, Version 14.
+
 export interface Project {
   id: number;
+  uid: string;
   name: string;
   createdAt: number; // Zeitstempel in Millisekunden
   updatedAt: number;
@@ -30,10 +36,12 @@ export interface Project {
 // Ein Plan ohne die PDF-Daten, die liegen getrennt in PlanData
 export interface Plan {
   id: number;
+  uid: string;
   projectId: number;
   name: string;
   pageCount: number | null; // null = noch unbekannt, wird beim ersten Öffnen ergänzt
   createdAt: number;
+  updatedAt: number; // Name, PDF oder Reihenfolge geändert (nicht Seitenzahl und Vorschau, die ergänzt jedes Gerät selbst)
   position: number; // Reihenfolge im Projekt (Plan-Menü, Bericht, Backup), kleinste zuerst
   thumb?: ArrayBuffer | null;
 }
@@ -46,6 +54,8 @@ export interface PlanData {
 // Ein Mangel. x und y laufen von 0 bis 1, die Nummer gilt im ganzen Projekt.
 export interface Defect {
   id: number;
+  uid: string;
+  updatedAt: number;
   projectId: number;
   planId: number;
   number: number;
@@ -64,8 +74,9 @@ export interface Defect {
   createdBy: string | null; // Name des Profils beim Erfassen, null = unbekannt (ältere Mängel)
 }
 
-// Ein neuer Mangel: Die id vergibt die Datenbank, die Nummer vergibt addPin
-export type NewDefect = Omit<Defect, 'id' | 'number'> & { number?: number };
+// Ein neuer Mangel: Die id vergibt die Datenbank, Nummer, uid und updatedAt vergibt addPin
+// (Nummer und uid bringt ein Backup mit)
+export type NewDefect = Omit<Defect, 'id' | 'number' | 'uid' | 'updatedAt'> & { number?: number; uid?: string };
 
 // Pfeil oder Kreis auf einem Foto, Koordinaten von 0 bis 1
 export interface PhotoMark {
@@ -78,6 +89,8 @@ export interface PhotoMark {
 
 export interface Photo {
   id: number;
+  uid: string;
+  updatedAt: number;
   pinId: number; // die id aus "defects"
   data: ArrayBuffer;
   caption?: string;
@@ -171,6 +184,7 @@ export interface BackupFile {
 }
 
 export interface BackupProject {
+  uid?: string; // seit Version 10, ebenso bei Plänen, Mängeln und Fotos
   name: string;
   createdAt: number;
   updatedAt: number;
@@ -179,19 +193,25 @@ export interface BackupProject {
 }
 
 export interface BackupPlan {
-  id: number;
+  id: number; // nur innerhalb des Backups, für planId und inspectedPlanIds
+  uid?: string;
+  updatedAt?: number;
   name: string;
   pageCount: number | null;
   file: string;
 }
 
 export interface BackupPhoto {
+  uid?: string;
+  updatedAt?: number;
   file: string;
   caption: string;
   marks: PhotoMark[];
 }
 
-export interface BackupDefect extends Omit<Defect, 'id' | 'projectId'> {
+export interface BackupDefect extends Omit<Defect, 'id' | 'projectId' | 'uid' | 'updatedAt'> {
+  uid?: string;
+  updatedAt?: number;
   photos: BackupPhoto[];
 }
 
@@ -232,6 +252,8 @@ export interface IncomingBackupDefect extends Partial<Omit<BackupDefect, 'planId
 }
 
 export interface IncomingBackupPhoto {
+  uid?: unknown;
+  updatedAt?: unknown;
   file: string;
   caption?: string;
   marks?: unknown;

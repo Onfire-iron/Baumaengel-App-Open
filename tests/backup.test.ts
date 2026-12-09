@@ -173,6 +173,66 @@ describe('Backup sichern und einlesen', () => {
   });
 });
 
+// Alle Kennungen eines Projekts, in fester Reihenfolge
+async function uidsOf(store: Awaited<ReturnType<typeof freshStore>>, projectId: number) {
+  const project = (await store.getProject(projectId))!;
+  const plans = await store.listPlans(projectId);
+  const pins = await store.listPins(projectId);
+  const photos = (await Promise.all(pins.map((pin) => store.getPhotos(pin.id)))).flat();
+  return {
+    project: project.uid,
+    plans: plans.map((p) => [p.uid, p.updatedAt]),
+    pins: pins.map((p) => [p.uid, p.updatedAt]),
+    photos: photos.map((p) => [p.uid, p.updatedAt]),
+  };
+}
+
+describe('Feste Kennungen im Backup (Version 10)', () => {
+  it('bleiben beim Umzug auf ein anderes Gerät erhalten, eine Kopie bekommt neue', async () => {
+    let app = await freshApp();
+    const projectId = await buildProject(app.store);
+    const original = await uidsOf(app.store, projectId);
+    const exported = await app.backup.exportProject(projectId);
+    app.store.db.close();
+
+    // Neues Gerät: alles mit denselben Kennungen und Änderungszeiten
+    app = await freshApp();
+    await app.backup.importBackup(exported.blob);
+    const [moved] = await app.store.listProjects();
+    expect(await uidsOf(app.store, moved.id)).toEqual(original);
+
+    // Dasselbe Backup noch einmal: Kopie mit lauter neuen Kennungen, das erste Projekt bleibt
+    await app.backup.importBackup(exported.blob);
+    const copy = (await app.store.listProjects()).find((p) => p.id !== moved.id)!;
+    const copied = await uidsOf(app.store, copy.id);
+    const all = [copied.project, ...copied.plans, ...copied.pins, ...copied.photos].map((x) => (Array.isArray(x) ? x[0] : x));
+    const before = [original.project, ...original.plans, ...original.pins, ...original.photos].map((x) => (Array.isArray(x) ? x[0] : x));
+    expect(all).toHaveLength(before.length);
+    expect(all.some((uid) => before.includes(uid))).toBe(false);
+    expect(await uidsOf(app.store, moved.id)).toEqual(original);
+    app.store.db.close();
+  });
+
+  it('unbrauchbare oder doppelte Kennungen im Backup ergeben neue', async () => {
+    const { store, backup } = await freshApp();
+    const file = await oldBackup(
+      {
+        format: 'baumaengel-backup',
+        version: 10,
+        project: { uid: 'projekt-1', name: 'Doppelt' },
+        plans: [{ id: 1, uid: 'gleich', name: 'Plan', pageCount: 1, file: 'plaene/plan-1.pdf' }],
+        defects: [{ uid: 'gleich', planId: 1, page: 1, x: 0.5, y: 0.5, title: 'A', importance: 'mangel', photos: [] }],
+      },
+      { 'plaene/plan-1.pdf': [1] }
+    );
+    await backup.importBackup(file);
+    const [project] = await store.listProjects();
+    expect(project.uid).not.toBe('projekt-1');
+    expect((await store.listPins(project.id))[0].uid).not.toBe('gleich');
+    store.db.close();
+  });
+});
+
 // Ein ZIP von Hand, wie es eine alte App-Version geschrieben hat
 async function oldBackup(json: object, files: Record<string, number[]> = {}) {
   const zip = new ZipWriter(new BlobWriter('application/zip'));
@@ -208,6 +268,9 @@ describe('Alte und fremde Dateien', () => {
     ]);
     expect(await store.getPhotos(pins[0].id)).toHaveLength(1);
     expect(project.nextDefectNumber).toBe(4);
+    // Ohne Kennungen im Backup entstehen neue
+    expect(project.uid).toMatch(/^[\w-]{16,}$/);
+    expect(new Set(pins.map((p) => p.uid)).size).toBe(3);
     store.db.close();
   });
 
