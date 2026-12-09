@@ -2621,6 +2621,277 @@ textarea.in {
   border-radius: 8px;
 }
 
+/* ---------- Berichtsfenster: heller Stil ----------
+   Fest statt Glas, reines Weiß, Abschnitte als Zeilen mit Trennlinien.
+   Die Symbole stehen auf getönten Flächen, jede Gruppe in eigener Farbe. */
+:root {
+  --paper: #fff;
+  --paper-side: #edf1f5; /* Vorschau rechts, wie der Hintergrund der App */
+  --paper-well: #f0f3f6; /* hinterlegte Kachel, z. B. Begehungen */
+  --paper-field: #fff;
+  --paper-edge: rgba(11, 31, 51, 0.17); /* Rand der Felder */
+  --paper-line: rgba(11, 31, 51, 0.1); /* Trennlinien zwischen den Abschnitten */
+
+  /* Getönte Symbolflächen: Fläche und Strich */
+  --tone-sage-bg: #d7e8e2;
+  --tone-sage: #2b6a5d;
+  --tone-lilac-bg: #e3e2f2;
+  --tone-lilac: #4a4789;
+  --tone-olive-bg: #e6e8d7;
+  --tone-olive: #59613e;
+  --tone-peach-bg: #f7e3c7;
+  --tone-peach: #8c5815;
+}
+
+[data-theme='dunkel'] {
+  --paper: #18212b;
+  --paper-side: #111921;
+  --paper-well: rgba(255, 255, 255, 0.06);
+  --paper-field: rgba(255, 255, 255, 0.05);
+  --paper-edge: rgba(255, 255, 255, 0.17);
+  --paper-line: rgba(255, 255, 255, 0.1);
+  --tone-sage-bg: rgba(110, 195, 170, 0.18);
+  --tone-sage: #9cdac8;
+  --tone-lilac-bg: rgba(150, 145, 235, 0.2);
+  --tone-lilac: #c3c0f6;
+  --tone-olive-bg: rgba(190, 200, 130, 0.17);
+  --tone-olive: #d5dca9;
+  --tone-peach-bg: rgba(240, 170, 90, 0.18);
+  --tone-peach: #f4c88f;
+}
+
+/* Sonne: reines Weiß und kräftige Ränder */
+[data-theme='sonne'] {
+  --paper: #fff;
+  --paper-side: #eceef1;
+  --paper-well: rgba(0, 10, 20, 0.07);
+  --paper-edge: rgba(0, 10, 20, 0.55);
+  --paper-line: rgba(0, 10, 20, 0.3);
+}
+
+.tone-sage {
+  background: var(--tone-sage-bg);
+  color: var(--tone-sage);
+}
+
+.tone-lilac {
+  background: var(--tone-lilac-bg);
+  color: var(--tone-lilac);
+}
+
+.tone-olive {
+  background: var(--tone-olive-bg);
+  color: var(--tone-olive);
+}
+
+.tone-peach {
+  background: var(--tone-peach-bg);
+  color: var(--tone-peach);
+}
+
+#report-dialog .dialog-box {
+  background: var(--paper);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#report-dialog .dialog-box::before {
+  display: none;
+}
+
+#report-dialog .report-main {
+  padding: 22px 28px 0;
+}
+
+#report-dialog .report-head {
+  margin-bottom: 18px;
+}
+
+#report-dialog .report-head h2 {
+  flex: 1;
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+#report-dialog .report-form {
+  gap: 16px;
+}
+
+/* Erstellungsdatum und Ersteller: Beschriftung über dem Feld */
+.report-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.report-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.report-field-label {
+  margin-left: 2px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#report-dialog .report-field .tile {
+  min-height: 54px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--paper-field);
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
+}
+
+#report-dialog .report-field .tile-value,
+#report-dialog .report-field .tile-input {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+#report-dialog .report-field .tile > .i {
+  width: 22px;
+  height: 22px;
+}
+
+/* Begehungen und Teilnehmer: hinterlegte Kachel, Titel und Stand darunter */
+#report-inspections-btn {
+  gap: 14px;
+  min-height: 80px;
+  padding: 12px 18px 12px 14px;
+  border-radius: 16px;
+  background: var(--paper-well);
+}
+
+#report-inspections-btn .tile-label {
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+#report-inspections-btn .tile-value {
+  font-size: 15px;
+  font-weight: 450;
+}
+
+#report-dialog .tile-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 13px;
+}
+
+#report-dialog .tile-icon .i {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.6;
+}
+
+.block-heading {
+  margin: 4px 2px 10px;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+/* Abschnitte: keine Fläche, nur Linien dazwischen */
+#report-dialog .report-section {
+  border-top: 1px solid var(--paper-line);
+  border-radius: 0;
+  background: none;
+}
+
+#report-dialog .report-section:last-of-type {
+  border-bottom: 1px solid var(--paper-line);
+}
+
+#report-dialog .report-form > .report-section + .report-section {
+  margin-top: -16px; /* Linien direkt untereinander, ohne Lücke der Spalte */
+}
+
+#report-dialog .report-section > summary {
+  gap: 16px;
+  min-height: 84px;
+  padding: 14px 6px 14px 4px;
+  border-radius: 0;
+}
+
+#report-dialog .section-title {
+  font-size: 18px;
+}
+
+#report-dialog .section-summary {
+  font-size: 15px;
+}
+
+#report-dialog .section-chevron {
+  width: 22px;
+  height: 22px;
+}
+
+#report-dialog .report-section-body {
+  padding: 2px 4px 22px;
+}
+
+/* Felder in den Abschnitten: hell mit Rand wie Datum und Ersteller */
+#report-dialog .report-section-body .field input,
+#report-dialog .report-section-body .field textarea,
+#report-dialog .report-section-body .choice,
+#report-dialog .report-section-body .suggestion,
+#report-dialog .proofs-view {
+  background: var(--paper-field);
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
+}
+
+#report-dialog .report-section-body .btn.soft {
+  background: var(--paper-well);
+}
+
+#report-dialog .report-actions {
+  margin: 4px -28px 0;
+  padding: 14px 28px 22px;
+  background: var(--paper);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#report-dialog .report-actions .btn {
+  min-height: 54px;
+  padding: 0 26px;
+  font-size: 17px;
+}
+
+/* Vorschau rechts: eigene Fläche mit Überschrift */
+#report-dialog .report-side {
+  gap: 22px;
+  padding: 24px 28px 28px;
+  background: var(--paper-side);
+}
+
+.report-side-title {
+  align-self: stretch;
+  margin: 0 0 -4px;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 650;
+}
+
+#report-dialog .cover-page {
+  border-radius: 6px;
+  box-shadow:
+    0 1px 3px rgba(11, 31, 51, 0.08),
+    0 10px 30px rgba(11, 31, 51, 0.13);
+}
+
+@media (max-width: 499px) {
+  .report-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Kamera am Laptop: das Live-Bild ungespiegelt, damit das Foto genau so aussieht */
 .dialog-box.camera-box {
   width: min(760px, 100%);

@@ -625,29 +625,34 @@
           <!-- Aufbau wie "Alle Details": oben, was sich bei jedem Bericht ändert, darunter aufklappbare
                Abschnitte mit einer Zusammenfassung in der Kopfzeile (report-dialog.ts) -->
           <section id="report-form" class="report-form">
-            <div class="tiles">
-              <div class="tile date-tile">
-                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" /></svg>
-                <span class="tile-text"><span class="tile-label">Erstellungsdatum</span><span class="tile-value"></span></span>
-                <input id="report-date" type="date" aria-label="Erstellungsdatum" />
+            <!-- Beschriftung über dem Feld, das Feld selbst hell mit Rand -->
+            <div class="report-fields">
+              <div class="report-field">
+                <span class="report-field-label" aria-hidden="true">Erstellungsdatum</span>
+                <div class="tile date-tile">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.500h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6.500a1 1 0 0 1 1-1ZM4 10h16M8 3.500v4M16 3.500v4" /></svg>
+                  <span class="tile-text"><span class="tile-value"></span></span>
+                  <svg class="i tile-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                  <input id="report-date" type="date" aria-label="Erstellungsdatum" />
+                </div>
               </div>
-              <label class="tile">
-                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.500 20a7.500 7.500 0 0 1 15 0" /></svg>
-                <span class="tile-text">
-                  <span class="tile-label">Ersteller</span>
+              <label class="report-field">
+                <span class="report-field-label">Ersteller</span>
+                <span class="tile">
+                  <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.500 20a7.500 7.500 0 0 1 15 0" /></svg>
                   <input id="report-creator" class="tile-input" type="text" autocomplete="name" placeholder="Name eintragen" />
                 </span>
               </label>
             </div>
 
             <button id="report-inspections-btn" class="tile block-tile">
-              <span class="tile-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM3 20a6 6 0 0 1 12 0M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500a6 6 0 0 1 3 5.500" /></svg></span>
+              <span class="tile-icon tone-sage"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20a6.500 6.500 0 0 1 13 0M15.500 4.200a3.500 3.500 0 0 1 0 6.600M17.500 14a6.500 6.500 0 0 1 4 6" /></svg></span>
               <span class="tile-text"><span class="tile-label">Begehungen und Teilnehmer</span><span id="report-inspections-text" class="tile-value"></span></span>
               <svg class="i tile-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
             </button>
 
             <div class="report-block">
-              <span class="block-label">Im Bericht</span>
+              <h3 class="block-heading">In den Bericht aufnehmen</h3>
               <!-- Mehrfachauswahl, gemerkt pro Projekt (reportLevels). Ohne Wahl: Mangel und Hinweis. -->
               <div id="report-levels" class="segmented report-levels">
                 <button class="seg-btn mangel" data-level="mangel" aria-pressed="false"><span class="sw"></span><span class="level-text"></span></button>
@@ -660,7 +665,7 @@
             <!-- Angaben zur Baukontrolle: Tabelle im Bericht, siehe control-fields.ts -->
             <details id="report-control" class="report-section" open>
               <summary>
-                <span class="tile-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.500H5V21h14V5.500h-2M8.500 12l2 2 4-4M8.500 17.500h7" /></svg></span>
+                <span class="tile-icon tone-lilac"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 3.500h5a1 1 0 0 1 1 1V6a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4.500a1 1 0 0 1 1-1ZM8.500 5H6.500a1.500 1.500 0 0 0-1.500 1.500v13A1.500 1.500 0 0 0 6.500 21h11a1.500 1.500 0 0 0 1.500-1.500v-13A1.500 1.500 0 0 0 17.500 5h-2M8.500 13.500l2.500 2.500 4.500-5" /></svg></span>
                 <span class="tile-text"><span class="section-title">Angaben zur Baukontrolle</span><span id="report-control-summary" class="section-summary"></span></span>
                 <svg class="i section-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </summary>
@@ -717,7 +722,7 @@
 
             <details id="report-project" class="report-section">
               <summary>
-                <span class="tile-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9h6v11M10 20V4h10v16M3 20h18M13.500 8h3M13.500 12h3M13.500 16h3" /></svg></span>
+                <span class="tile-icon tone-olive"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.500h18M5 20.500V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15.500M15 9h3a1 1 0 0 1 1 1v10.500M8 7.500h1.500M10.500 7.500H12M8 11h1.500M10.500 11H12M8 14.500h1.500M10.500 14.500H12M8.500 20.500V18h3v2.500M17 12.500h.01M17 16h.01" /></svg></span>
                 <span class="tile-text"><span class="section-title">Projekt und Beteiligte</span><span id="report-project-summary" class="section-summary"></span></span>
                 <svg class="i section-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </summary>
@@ -737,7 +742,7 @@
 
             <details id="report-images" class="report-section">
               <summary>
-                <span class="tile-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15.500 9.500h.01" /></svg></span>
+                <span class="tile-icon tone-peach"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 4.500h13a1.500 1.500 0 0 1 1.500 1.500v12a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18V6a1.500 1.500 0 0 1 1.500-1.500ZM4 16.500l4.500-4.500 4 4 2.500-2.500 5 5M15.500 10.500a1.750 1.750 0 1 0 0-3.500 1.750 1.750 0 0 0 0 3.500Z" /></svg></span>
                 <span class="tile-text"><span class="section-title">Titelbild und Logo</span><span id="report-images-summary" class="section-summary"></span></span>
                 <svg class="i section-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </summary>
@@ -790,6 +795,7 @@
 
         <!-- Vorschau von Deckblatt, Titelbild-Seite und Angaben zur Baukontrolle, aufgebaut wie im Bericht (report.ts) -->
         <div class="report-side" aria-hidden="true">
+          <h3 class="report-side-title">Berichtsvorschau</h3>
           <div class="cover-page">
             <div class="cover-top">
               <span class="cover-heading">Bauüberwachungsbericht</span>

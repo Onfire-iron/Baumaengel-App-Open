@@ -526,7 +526,7 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   Ersteller). Das Titelbild ist freiwillig und steht allein auf Seite 2, ohne Bild rückt der Rest nach.
   Kopfzeile: Projektnummer und Name blau und fett, darunter Datum und Ersteller, keine Objektadresse
   und keine Trennlinie mehr. Fußzeile nur noch mit der Seitenzahl. Tabelle und Mängelseiten nach Nummer (`sortForReport`),
-  die erledigten weiter am Ende in ihrem Abschnitt. Im Berichtsfenster unter "Im Bericht" wählbar, welche
+  die erledigten weiter am Ende in ihrem Abschnitt. Im Berichtsfenster unter "In den Bericht aufnehmen" wählbar, welche
   Punkttypen hineinkommen (`reportLevels`, ohne Wahl Mangel und Hinweis). Nicht gewählte fehlen
   überall, auch auf den Plänen und in der Legende; die Nummern der übrigen bleiben (Lücken möglich).
   `reportLevels` gilt nur auf dem Gerät und kommt nicht ins Backup.
@@ -551,6 +551,10 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   "Angaben zur Baukontrolle", "Projekt und Beteiligte", "Titelbild und Logo" mit einer Zusammenfassung
   in der Kopfzeile (`showSummaries`). Schließen und Bericht erstellen bleiben unten stehen.
   Die Vorschau rechts zeigt Deckblatt, Titelbild-Seite und die Tabelle (`renderControlPreview`).
+  Seit 4.44 im hellen Stil: fest statt Glas auf reinem Weiß (`--paper`, Vorschau `--paper-side`),
+  Beschriftung über Datum und Ersteller, Abschnitte als Zeilen mit Trennlinien, Symbole auf getönten
+  Flächen (`.tone-sage`, `-lilac`, `-olive`, `-peach`, Farben in `style.css` für Hell, Dunkel und Sonne).
+  Die Auswahl der Punkttypen heißt "In den Bericht aufnehmen" und ist sonst unverändert.
 - **Daneben tippen schließt:** Bei allen Fenstern mit abgedunkeltem Hintergrund wirkt ein Tipp auf die
   dunkle Fläche wie der Schließen-Knopf (`outside-tap.ts`), nur wenn der Finger auch dort aufgesetzt hat.
   Ausnahmen: Während der Bericht entsteht, bleibt das Fenster offen. Im Projektfenster wird bei
