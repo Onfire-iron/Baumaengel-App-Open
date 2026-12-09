@@ -63,6 +63,7 @@ async function buildProject(store: Awaited<ReturnType<typeof freshStore>>) {
     documents: '• Grundriss EG\n• Schnitt A',
     executionState: 'Rohbau fertig',
     inspectedPlanIds: [og],
+    inspectedAreas: '• 01.11.2026: EG, OG – Decke offen',
     coverPhoto: bytes(9, 9, 9),
     logo: null,
     inspections: [{ date: '2026-11-01', participants: [{ name: 'Max Muster', org: 'Musterbau GmbH' }] }],
@@ -130,6 +131,7 @@ describe('Backup sichern und einlesen', () => {
       documents: '• Grundriss EG\n• Schnitt A',
       executionState: 'Rohbau fertig',
       inspectedPlanIds: [plans[1].id], // auf die neue id umgesetzt
+      inspectedAreas: '• 01.11.2026: EG, OG – Decke offen',
       logo: null,
       inspections: [{ date: '2026-11-01', participants: [{ name: 'Max Muster', org: 'Musterbau GmbH' }] }],
     });

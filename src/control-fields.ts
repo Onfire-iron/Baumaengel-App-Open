@@ -12,7 +12,7 @@
 // Alle festen Texte und Vorgaben hier sind Beispiele. Für den eigenen Einsatz durch die eigenen
 // Formulierungen ersetzen.
 
-import type { ReportSettings } from './types.ts';
+import type { Plan, ReportSettings } from './types.ts';
 
 // Vorgabe für "Veranlassung": gilt, solange nichts eingetragen wurde, und ist der erste Eintrag der
 // Liste "occasion" in den Stammdaten (master-entries.ts). Weitere Vorschläge kommen aus der Liste.
@@ -29,6 +29,32 @@ export function requiredProofsIntro(recipient: string): string {
   );
 }
 
+// Vorgabe der Liste nach diesem Absatz (Beispiel, durch eigene zu ersetzen). Sie gilt, solange im Projekt
+// keine eigene Liste steht (requiredProofsOf).
+export const REQUIRED_PROOFS = [
+  'Feuer- und Rauchschutztüren sowie Rauchschutzvorhänge',
+  'Abschottungssysteme in feuerbeständigen Bauteilen (Kabelschotts, Leitungsschotts)',
+  'Abschottungssysteme in raumlufttechnischen Anlagen (Feuer- und Rauchschutzklappen)',
+  'für brandschutzrelevante Trockenbauarbeiten (Trennwände, Brandschutzunterdecken, Installationsschächte, Installationskanäle)',
+  'Systemböden mit Anforderungen an den Brandschutz',
+  'Brandschutzverglasungen',
+  'Feststelleinrichtungen',
+  'Kabel mit Funktionserhalt',
+  'Fassaden bzw. Wärmedämmverbundsysteme',
+]
+  .map((text) => `• ${text}`)
+  .join('\n');
+
+// Die Liste des Projekts oder die Vorgabe. Auch eine geleerte Liste gilt als Vorgabe: Der Absatz davor
+// endet mit "folgende Bauprodukte oder Bauarten:", ohne Liste ergäbe er keinen Sinn.
+export function requiredProofsOf(settings: Partial<ReportSettings>): string {
+  return settings.requiredProofs?.trim() ? settings.requiredProofs : REQUIRED_PROOFS;
+}
+
+export function hasOwnProofs(settings: Partial<ReportSettings>): boolean {
+  return requiredProofsOf(settings).trim() !== REQUIRED_PROOFS;
+}
+
 export const EXPERTS_TEXT =
   'Sachverständige für die Prüfung der technischen Anlagen sollten frühzeitig beauftragt werden.';
 
@@ -37,6 +63,32 @@ export const FINDINGS_TEXT = 'Die bei der Begehung festgestellten Punkte sind in
 // Veranlassung mit ihrer Vorgabe, wenn noch nichts eingetragen wurde (undefined = nie geändert)
 export function occasionOf(settings: Partial<ReportSettings>): string {
   return settings.occasion ?? OCCASIONS[0];
+}
+
+// Begangene Gebäudeteile als Text (seit Etappe 4.43). Bis dahin wurden Pläne ausgewählt
+// (inspectedPlanIds): Solange noch kein Text eingetragen wurde, werden daraus Aufzählungspunkte.
+export function inspectedAreasOf(settings: Partial<ReportSettings>, plans: Pick<Plan, 'id' | 'name'>[]): string {
+  if (settings.inspectedAreas !== undefined) return settings.inspectedAreas;
+  return plans
+    .filter((plan) => settings.inspectedPlanIds?.includes(plan.id))
+    .map((plan) => `• ${plan.name}`)
+    .join('\n');
+}
+
+// Fügt einen Gebäudeteil (Plan) an, wie im bisherigen Bericht: "• 21.07.2026: Ebene 3". Steht in der
+// letzten Zeile schon dasselbe Datum (und noch kein Zusatz nach "–"), kommt er dort dazu:
+// "• 21.07.2026: Ebene 3, Ebene 4". date ist schon formatiert, leer = ohne Datum.
+export function addAreaLine(text: string, date: string, name: string): string {
+  const lines = text.trim() ? text.replace(/\s+$/, '').split('\n') : [];
+  const prefix = date ? `• ${date}: ` : '• ';
+  const last = lines.at(-1) ?? '';
+  if (date && last.startsWith(prefix) && last.length > prefix.length && !/\s[–-]\s/.test(last)) {
+    const names = last.slice(prefix.length).split(',').map((part) => part.trim());
+    if (!names.includes(name)) lines[lines.length - 1] = `${last}, ${name}`;
+  } else {
+    lines.push(prefix + name);
+  }
+  return lines.join('\n');
 }
 
 export interface TextLine {

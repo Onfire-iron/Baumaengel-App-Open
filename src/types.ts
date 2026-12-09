@@ -149,9 +149,10 @@ export interface ReportSettings extends PartyTexts {
   // Angaben zur Baukontrolle, siehe control-fields.ts. Fehlt = Vorgabe bzw. leer.
   occasion?: string; // Veranlassung
   documents?: string; // Unterlagen, Zeilen mit "• " sind Aufzählungspunkte
-  inspectedPlanIds?: number[]; // begangene Gebäudeteile: ids der Pläne
+  inspectedPlanIds?: number[]; // bis Etappe 4.42: begangene Gebäudeteile als ids der Pläne, siehe inspectedAreasOf
+  inspectedAreas?: string; // seit 4.43: begangene Gebäudeteile als Text mit Aufzählung
   executionState?: string; // Ausführungsstand
-  requiredProofs?: string; // Liste unter "Vorzulegende Unterlagen", ohne Vorgabe
+  requiredProofs?: string; // Liste unter "Vorzulegende Unterlagen", leer = Vorgabe REQUIRED_PROOFS (seit 4.43)
 }
 
 // Wer gerade mit dem Gerät arbeitet. Gilt nur auf diesem Gerät und kommt nicht ins Backup.
@@ -226,6 +227,7 @@ export interface BackupReport extends PartyTexts {
   occasion?: string;
   documents?: string;
   inspectedPlanIds?: number[];
+  inspectedAreas?: string; // seit Version 11
   executionState?: string;
   requiredProofs?: string;
 }

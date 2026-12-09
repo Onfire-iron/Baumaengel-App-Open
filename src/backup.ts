@@ -42,8 +42,8 @@ import type {
 
 type ProgressCallback = (text: string) => void;
 
-// Textfelder der Angaben zur Baukontrolle (die begangenen Pläne kommen getrennt, ihre ids ändern sich)
-const CONTROL_TEXT_KEYS = ['occasion', 'documents', 'executionState', 'requiredProofs'] as const;
+// Textfelder der Angaben zur Baukontrolle (die früher gewählten Pläne kommen getrennt, ihre ids ändern sich)
+const CONTROL_TEXT_KEYS = ['occasion', 'documents', 'inspectedAreas', 'executionState', 'requiredProofs'] as const;
 
 const FORMAT = 'baumaengel-backup';
 // 2: Wichtigkeit und "Erledigt" statt Status
@@ -56,7 +56,8 @@ const FORMAT = 'baumaengel-backup';
 //    siehe readMarking) und die Gewerke-Liste
 // 9: Angaben zur Baukontrolle im Teil "report", siehe control-fields.ts
 // 10: feste Kennungen (uid) und Änderungszeiten für Projekt, Pläne, Mängel und Fotos, siehe types.ts
-const VERSION = 10;
+// 11: begangene Gebäudeteile als Text (inspectedAreas) im Teil "report"
+const VERSION = 11;
 
 const COLLECTION_FORMAT = 'baumaengel-sammelbackup';
 const COLLECTION_VERSION = 1;

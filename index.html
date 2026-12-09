@@ -680,8 +680,13 @@
                 </div>
 
                 <div class="field">
-                  Begangene Gebäudeteile
-                  <div id="report-plans" class="choice-grid plan-choices"></div>
+                  <div class="field-head">
+                    <label for="report-areas">Begangene Gebäudeteile</label>
+                    <button id="report-areas-bullet" class="btn soft bullet-btn" type="button">• Aufzählung</button>
+                  </div>
+                  <textarea id="report-areas" rows="2" placeholder="z. B. • 21.07.2026: Ebene 3 – Ausführungszustand zur Schließung Decke"></textarea>
+                  <div id="report-area-chips" class="suggestions area-chips"></div>
+                  <div id="report-areas-hint" class="field-foot"><span>Antippen fügt den Plan mit dem Datum der letzten Begehung ein.</span></div>
                 </div>
 
                 <label class="field">
@@ -689,12 +694,20 @@
                   <textarea id="report-execution" rows="2" placeholder="z. B. Rohbau abgeschlossen, Innenausbau läuft"></textarea>
                 </label>
 
+                <!-- Standardmäßig die feste Liste (REQUIRED_PROOFS), "Bearbeiten" öffnet das Textfeld -->
                 <div class="field">
                   <div class="field-head">
-                    <label for="report-proofs">Vorzulegende Unterlagen (Liste)</label>
-                    <button id="report-proofs-bullet" class="btn soft bullet-btn" type="button">• Aufzählung</button>
+                    <span id="report-proofs-label">Vorzulegende Unterlagen (Liste)</span>
+                    <button id="report-proofs-edit" class="btn soft bullet-btn" type="button">Bearbeiten</button>
                   </div>
-                  <textarea id="report-proofs" rows="3" placeholder="Bauprodukte und Bauarten, je Zeile ein Punkt"></textarea>
+                  <div id="report-proofs-view" class="proofs-view"></div>
+                  <div id="report-proofs-editor" class="proofs-editor" hidden>
+                    <textarea id="report-proofs" rows="3" aria-labelledby="report-proofs-label" placeholder="Bauprodukte und Bauarten, je Zeile ein Punkt"></textarea>
+                    <div class="proofs-actions">
+                      <button id="report-proofs-reset" class="btn link" type="button">Vorgabe wiederherstellen</button>
+                      <button id="report-proofs-bullet" class="btn soft bullet-btn" type="button">• Aufzählung</button>
+                    </div>
+                  </div>
                   <div class="field-foot">
                     <span>Der feste Absatz davor und die Texte zu Sachverständigen und Abnahmebefund stehen automatisch im Bericht.</span>
                   </div>

@@ -347,7 +347,7 @@ src/
   Stammdaten): Ein Projekt bearbeitet immer nur ein Gerät (geplante Reservierung), dessen Stand gilt als
   Ganzes, was darin fehlt, ist gelöscht.
 
-**Backup (`backup.ts`):** Ein ZIP mit `projekt.json`, `plaene/`, `fotos/` und `bericht/`, aktuell Format-Version 10.
+**Backup (`backup.ts`):** Ein ZIP mit `projekt.json`, `plaene/`, `fotos/` und `bericht/`, aktuell Format-Version 11.
 
 - Alte Backups müssen importierbar bleiben: ohne Nummern, mit `status` statt Wichtigkeit, Fotos nur
   als Dateiname, ohne `report`, `textBlocks`, `trades` und `createdBy`, mit den alten Stufen
@@ -532,12 +532,20 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   `reportLevels` gilt nur auf dem Gerät und kommt nicht ins Backup.
 - **Angaben zur Baukontrolle (seit 4.27):** Tabelle nach dem Deckblatt (nach dem Titelbild, falls es
   eines gibt). Eingetragen im Berichtsfenster: Veranlassung (Vorgabe aus `OCCASIONS`, später aus den
-  Textbausteinen), Unterlagen (mit Aufzählung),
-  begangene Gebäudeteile (Auswahl aus den Plänen, `inspectedPlanIds`), Ausführungsstand und die Liste
-  der vorzulegenden Unterlagen (ohne Vorgabe, sie hängt vom Projekt ab). Fest im Bericht: der Absatz vor
-  dieser Liste (mit dem Empfänger je Bereich, `recipient` in `divisions.ts`), Sachverständige und
-  Abnahmebefund. Alle festen Texte in `control-fields.ts` sind Beispiele und durch eigene zu ersetzen. Leere Eingaben fallen weg. Alles gilt fürs Projekt und kommt ins
-  Backup (Format 9, die Plan-ids werden beim Import umgesetzt).
+  Textbausteinen), Unterlagen (mit Aufzählung), begangene Gebäudeteile, Ausführungsstand und die Liste der
+  vorzulegenden Unterlagen. Fest im Bericht: der Absatz vor dieser Liste (mit dem Empfänger je Bereich,
+  `recipient` in `divisions.ts`), Sachverständige und Abnahmebefund. Alle festen Texte in
+  `control-fields.ts` sind Beispiele und durch eigene zu ersetzen. Leere Eingaben fallen weg. Alles gilt
+  fürs Projekt und kommt ins Backup (seit Format 9).
+- **Begangene Gebäudeteile (seit 4.43):** Textfeld mit Aufzählung (`inspectedAreas`), z. B.
+  "• 21.07.2026: Ebene 3 – Ausführungszustand …". Die Pläne des Projekts stehen als Chips darunter:
+  Antippen fügt "• <Datum der letzten Begehung>: <Plan>" an, am selben Datum in derselben Zeile
+  (`addAreaLine`). Bis 4.42 wurden Pläne ausgewählt (`inspectedPlanIds`, bleibt für alte Projekte und
+  Backups): Solange `inspectedAreas` fehlt, macht `inspectedAreasOf` daraus Aufzählungspunkte.
+- **Vorzulegende Unterlagen (seit 4.43):** Vorgabe `REQUIRED_PROOFS` (neun Beispielpunkte). Im Fenster als
+  fester Text, "Bearbeiten" öffnet das Textfeld, "Vorgabe wiederherstellen" holt sie zurück. Gespeichert
+  wird nur eine eigene Liste; leer bzw. gleich der Vorgabe heißt Vorgabe (`requiredProofsOf`,
+  `hasOwnProofs`), so gilt eine spätere Änderung der Vorgabe auch in alten Projekten.
 - **Berichtsfenster (seit 4.27):** Aufbau wie "Alle Details": oben Kacheln für Erstellungsdatum,
   Ersteller und Begehungen, die Auswahl der Punkttypen, darunter aufklappbare Abschnitte (`<details>`)
   "Angaben zur Baukontrolle", "Projekt und Beteiligte", "Titelbild und Logo" mit einer Zusammenfassung

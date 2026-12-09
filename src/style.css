@@ -2548,12 +2548,49 @@ textarea.in {
   font-size: 14px;
 }
 
-/* Begangene Gebäudeteile: Kacheln wie im Gewerke-Fenster, hier ohne eigenen Rollbereich */
-.plan-choices {
-  overflow: visible;
-  margin: 8px 0 0;
-  padding: 0;
+/* Begangene Gebäudeteile: Pläne als Chips unter dem Textfeld */
+.suggestions.area-chips {
+  margin-top: 8px;
+}
+
+/* Vorzulegende Unterlagen: feste Liste wie im Bericht, Bearbeiten öffnet das Textfeld */
+.proofs-view {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface);
   color: var(--text);
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.4;
+}
+
+.proofs-view ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.proofs-view p {
+  margin: 0;
+}
+
+.proofs-view li + li {
+  margin-top: 3px;
+}
+
+.proofs-view .proofs-tag {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.proofs-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
 }
 
 /* Unten immer erreichbar: Schließen und Bericht erstellen */

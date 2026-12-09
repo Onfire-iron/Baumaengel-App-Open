@@ -7,9 +7,14 @@ import {
   EXPERTS_TEXT,
   FINDINGS_TEXT,
   OCCASIONS,
+  REQUIRED_PROOFS,
+  addAreaLine,
+  hasOwnProofs,
+  inspectedAreasOf,
   occasionOf,
   parseBullets,
   requiredProofsIntro,
+  requiredProofsOf,
 } from './control-fields.ts';
 import type { TextLine } from './control-fields.ts';
 import { initDateTile, showDate } from './date-tile.ts';
@@ -58,7 +63,13 @@ const occasionChips = document.getElementById('report-occasion-chips') as HTMLEl
 const documentsInput = document.getElementById('report-documents') as HTMLTextAreaElement;
 const executionInput = document.getElementById('report-execution') as HTMLTextAreaElement;
 const proofsInput = document.getElementById('report-proofs') as HTMLTextAreaElement;
-const plansGrid = document.getElementById('report-plans') as HTMLElement;
+const areasInput = document.getElementById('report-areas') as HTMLTextAreaElement;
+const areaChips = document.getElementById('report-area-chips') as HTMLElement;
+const areasHint = document.getElementById('report-areas-hint') as HTMLElement;
+const proofsView = document.getElementById('report-proofs-view') as HTMLElement;
+const proofsEditor = document.getElementById('report-proofs-editor') as HTMLElement;
+const proofsEditBtn = document.getElementById('report-proofs-edit') as HTMLButtonElement;
+const proofsResetBtn = document.getElementById('report-proofs-reset') as HTMLButtonElement;
 const controlSummary = document.getElementById('report-control-summary') as HTMLElement;
 const projectSummary = document.getElementById('report-project-summary') as HTMLElement;
 const imagesSummary = document.getElementById('report-images-summary') as HTMLElement;
@@ -119,8 +130,10 @@ export async function openReportDialog(project: Project, plans: Plan[], pins: De
   loadOccasions().catch(console.error);
   documentsInput.value = settings.documents ?? '';
   executionInput.value = settings.executionState ?? '';
-  proofsInput.value = settings.requiredProofs ?? '';
-  renderPlans();
+  areasInput.value = inspectedAreasOf(settings, plans);
+  renderAreaChips();
+  proofsInput.value = requiredProofsOf(settings);
+  editProofs(false);
   formMessage.textContent = '';
   coverOffice.textContent = reportAddress(project.division);
   for (const key of Object.keys(images) as ImageKey[]) showImage(key);
@@ -179,13 +192,13 @@ function lastInspectionDate() {
 // ---------- Zusammenfassungen in den Kopfzeilen der Abschnitte ----------
 
 function showSummaries() {
-  const { settings, plans } = current!;
-  const planCount = plans.filter((plan) => settings.inspectedPlanIds?.includes(plan.id)).length;
+  const { settings } = current!;
   const control = [
     occasionInput.value.trim() && 'Veranlassung',
     documentsInput.value.trim() && 'Unterlagen',
-    planCount && (planCount === 1 ? '1 Gebäudeteil' : `${planCount} Gebäudeteile`),
+    areasInput.value.trim() && 'Gebäudeteile',
     executionInput.value.trim() && 'Ausführungsstand',
+    hasOwnProofs({ requiredProofs: proofsInput.value }) && 'eigene Liste',
   ].filter(Boolean);
   controlSummary.textContent = control.length ? control.join(' · ') : 'Noch nichts eingetragen';
 
@@ -206,18 +219,18 @@ function showSummaries() {
 
 // Vorschau der Tabelle "Angaben zur Baukontrolle", Zeilen wie in drawControlTable (report.ts)
 function renderControlPreview() {
-  const { settings, plans, project } = current!;
-  const planNames = plans
-    .filter((plan) => settings.inspectedPlanIds?.includes(plan.id))
-    .map((plan) => ({ bullet: false, text: plan.name }));
+  const { project } = current!;
   const rows: [string, TextLine[][]][] = [
     ['Veranlassung', [parseBullets(occasionInput.value)]],
     ['Unterlagen', [parseBullets(documentsInput.value)]],
-    ['Begangene Gebäudeteile', [planNames]],
+    ['Begangene Gebäudeteile', [parseBullets(areasInput.value)]],
     ['Ausführungsstand', [parseBullets(executionInput.value)]],
     [
       'Vorzulegende Unterlagen zur Durchführung der Baukontrollen',
-      [[{ bullet: false, text: requiredProofsIntro(reportRecipient(project.division)) }], parseBullets(proofsInput.value)],
+      [
+        [{ bullet: false, text: requiredProofsIntro(reportRecipient(project.division)) }],
+        parseBullets(requiredProofsOf({ requiredProofs: proofsInput.value })),
+      ],
     ],
     ['Vorzulegende Bescheinigungen von Sachverständigen nach PrüfVO NRW', [[{ bullet: false, text: EXPERTS_TEXT }]]],
     ['Abnahmebefund', [[{ bullet: false, text: FINDINGS_TEXT }]]],
@@ -231,58 +244,81 @@ function renderControlPreview() {
         dt.textContent = label;
         const dd = document.createElement('div');
         dd.className = 'control-value';
-        for (const block of blocks.filter((b) => b.length)) {
-          let list: HTMLUListElement | null = null;
-          for (const line of block) {
-            if (line.bullet) {
-              if (!list) dd.append((list = document.createElement('ul')));
-              const li = document.createElement('li');
-              li.textContent = line.text;
-              list.append(li);
-            } else {
-              list = null;
-              const p = document.createElement('p');
-              p.textContent = line.text;
-              dd.append(p);
-            }
-          }
-        }
+        for (const block of blocks.filter((b) => b.length)) appendLines(dd, block);
         return [dt, dd];
       })
   );
 }
 
+// Absätze und Aufzählungspunkte als HTML, wie sie im Bericht stehen
+function appendLines(parent: HTMLElement, block: TextLine[]) {
+  let list: HTMLUListElement | null = null;
+  for (const line of block) {
+    if (line.bullet) {
+      if (!list) parent.append((list = document.createElement('ul')));
+      const li = document.createElement('li');
+      li.textContent = line.text;
+      list.append(li);
+    } else {
+      list = null;
+      const p = document.createElement('p');
+      p.textContent = line.text;
+      parent.append(p);
+    }
+  }
+}
+
 // ---------- Angaben zur Baukontrolle ----------
 
-// Begangene Gebäudeteile: die Pläne des Projekts als Kacheln, mehrere wählbar
-function renderPlans() {
-  const { plans, settings } = current!;
-  if (!plans.length) {
-    const empty = document.createElement('div');
-    empty.className = 'list-empty';
-    empty.textContent = 'Das Projekt hat noch keine Pläne.';
-    plansGrid.replaceChildren(empty);
-    return;
-  }
-  plansGrid.replaceChildren(
+// Begangene Gebäudeteile: Textfeld mit Aufzählung. Die Pläne (meist die Ebenen) stehen als Chips darunter,
+// Antippen fügt "• <Datum der letzten Begehung>: <Plan>" an (addAreaLine in control-fields.ts).
+function renderAreaChips() {
+  const { plans } = current!;
+  areasHint.hidden = !plans.length;
+  areaChips.replaceChildren(
     ...plans.map((plan) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'choice';
-      btn.textContent = plan.name;
-      const selected = settings.inspectedPlanIds?.includes(plan.id) ?? false;
-      btn.classList.toggle('selected', selected);
-      btn.setAttribute('aria-pressed', String(selected));
-      btn.addEventListener('click', () => {
-        const ids = settings.inspectedPlanIds ?? [];
-        remember({ inspectedPlanIds: ids.includes(plan.id) ? ids.filter((id) => id !== plan.id) : [...ids, plan.id] });
-        renderPlans();
-        showSummaries();
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'btn soft suggestion';
+      chip.textContent = plan.name;
+      chip.addEventListener('click', () => {
+        const date = lastInspectionDate() ?? dateInput.value;
+        areasInput.value = addAreaLine(areasInput.value, date ? formatDate(date) : '', plan.name);
+        areasInput.dispatchEvent(new Event('input'));
       });
-      return btn;
+      return chip;
     })
   );
 }
+
+// Vorzulegende Unterlagen: standardmäßig die feste Liste als Text, "Bearbeiten" öffnet das Textfeld
+function editProofs(editing: boolean) {
+  proofsEditor.hidden = !editing;
+  proofsView.hidden = editing;
+  proofsEditBtn.textContent = editing ? 'Fertig' : 'Bearbeiten';
+  proofsEditBtn.setAttribute('aria-expanded', String(editing));
+  if (editing) grow(proofsInput);
+  else proofsInput.value = requiredProofsOf({ requiredProofs: proofsInput.value }); // geleert = Vorgabe
+  renderProofsView();
+}
+
+function renderProofsView() {
+  const own = hasOwnProofs({ requiredProofs: proofsInput.value });
+  proofsResetBtn.hidden = !own;
+  const tag = document.createElement('span');
+  tag.className = 'proofs-tag';
+  tag.textContent = own ? 'Eigene Liste für dieses Projekt' : 'Vorgabe';
+  proofsView.replaceChildren(tag);
+  appendLines(proofsView, parseBullets(requiredProofsOf({ requiredProofs: proofsInput.value })));
+}
+
+proofsEditBtn.addEventListener('click', () => editProofs(proofsEditor.hidden === true));
+proofsResetBtn.addEventListener('click', () => {
+  proofsInput.value = REQUIRED_PROOFS;
+  proofsInput.dispatchEvent(new Event('input'));
+  grow(proofsInput);
+});
+proofsInput.addEventListener('input', renderProofsView);
 
 // Vorschläge für die Veranlassung aus der Liste (Stammdaten, auch per Excel einlesbar), ohne den,
 // der schon im Feld steht. Die Liste wird beim Öffnen des Fensters geladen.
@@ -312,22 +348,26 @@ function createOccasionChip(text: string) {
 }
 occasionInput.addEventListener('input', renderOccasionChips);
 
-const controlFields: [HTMLInputElement | HTMLTextAreaElement, 'occasion' | 'documents' | 'executionState' | 'requiredProofs'][] = [
+type ControlKey = 'occasion' | 'documents' | 'inspectedAreas' | 'executionState' | 'requiredProofs';
+const controlFields: [HTMLInputElement | HTMLTextAreaElement, ControlKey][] = [
   [occasionInput, 'occasion'],
   [documentsInput, 'documents'],
+  [areasInput, 'inspectedAreas'],
   [executionInput, 'executionState'],
   [proofsInput, 'requiredProofs'],
 ];
 for (const [input, key] of controlFields) {
   input.addEventListener('input', () => {
-    remember({ [key]: input.value });
+    // Die Vorgabe der Liste wird nicht gespeichert, damit eine spätere Änderung der Vorgabe auch hier gilt
+    const value = key === 'requiredProofs' && !hasOwnProofs({ requiredProofs: input.value }) ? '' : input.value;
+    remember({ [key]: value });
     showSummaries();
   });
 }
 
 // Die Textfelder wachsen mit ihrem Inhalt, statt selbst zu rollen. Im zugeklappten Abschnitt haben sie
 // keine Höhe, darum auch beim Aufklappen.
-const growing = [documentsInput, executionInput, proofsInput];
+const growing = [documentsInput, areasInput, executionInput, proofsInput];
 function grow(textarea: HTMLTextAreaElement) {
   textarea.style.height = 'auto';
   if (textarea.scrollHeight) textarea.style.height = `${textarea.scrollHeight + 2}px`;
@@ -337,6 +377,7 @@ document.getElementById('report-control')!.addEventListener('toggle', () => grow
 
 initBulletField(documentsInput, document.getElementById('report-documents-bullet') as HTMLButtonElement);
 initBulletField(proofsInput, document.getElementById('report-proofs-bullet') as HTMLButtonElement);
+initBulletField(areasInput, document.getElementById('report-areas-bullet') as HTMLButtonElement);
 
 // ---------- Welche Punkttypen in den Bericht kommen ----------
 

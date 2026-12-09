@@ -38,6 +38,8 @@ import {
   occasionOf,
   parseBullets,
   requiredProofsIntro,
+  requiredProofsOf,
+  inspectedAreasOf,
 } from './control-fields.ts';
 import type { TextLine } from './control-fields.ts';
 import { reportAddress, reportLogoUrl, reportRecipient } from './divisions.ts';
@@ -698,17 +700,14 @@ function drawControlTable(r: ReportContext, settings: Partial<ReportSettings>, p
   const BULLET_INDENT = 14;
   const SEPARATOR = rgb(0.6, 0.66, 0.74);
 
-  const planNames = plans
-    .filter((plan) => settings.inspectedPlanIds?.includes(plan.id))
-    .map((plan) => ({ bullet: false, text: plan.name }));
   const rows: { label: string; blocks: TextLine[][] }[] = [
     { label: 'Veranlassung', blocks: [parseBullets(occasionOf(settings))] },
     { label: 'Unterlagen', blocks: [parseBullets(settings.documents)] },
-    { label: 'Begangene Gebäudeteile', blocks: [planNames] },
+    { label: 'Begangene Gebäudeteile', blocks: [parseBullets(inspectedAreasOf(settings, plans))] },
     { label: 'Ausführungsstand', blocks: [parseBullets(settings.executionState)] },
     {
       label: 'Vorzulegende Unterlagen zur Durchführung der Baukontrollen',
-      blocks: [[{ bullet: false, text: requiredProofsIntro(recipient) }], parseBullets(settings.requiredProofs)],
+      blocks: [[{ bullet: false, text: requiredProofsIntro(recipient) }], parseBullets(requiredProofsOf(settings))],
     },
     { label: 'Vorzulegende Bescheinigungen von Sachverständigen nach PrüfVO NRW', blocks: [[{ bullet: false, text: EXPERTS_TEXT }]] },
     { label: 'Abnahmebefund', blocks: [[{ bullet: false, text: FINDINGS_TEXT }]] },
