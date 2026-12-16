@@ -609,7 +609,7 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   Projekte: "Alle Projekte sichern" (Sammelbackup aller Bereiche, gesperrt ohne Projekte) und "Projekte
   importieren" (einzelnes Backup oder Sammelbackup). Listen für alle Projekte: "Listen sichern" und "Listen
   importieren" (Listen-Datei der App oder Excel-Vorlage). Jeder Eintrag mit getöntem Symbol und kurzer
-  Erklärung (`.data-item`). Ein einzelnes Projekt sichert man weiter über "…" auf seiner Karte. Vorher lagen
+  Erklärung (`.data-item`), seit 4.51 jeder Eintrag eingerahmt (wie Kacheln). Ein einzelnes Projekt sichert man weiter über "…" auf seiner Karte. Vorher lagen
   "Alle sichern" neben der Suche, "Backup importieren" in der Leiste und die Listen im Darstellungs-Menü;
   das Darstellungs-Menü enthält jetzt nur noch Hell/Dunkel/Sonne. Die Listen-Datei entsteht weiter schon
   beim Öffnen des Menüs (iPad gibt sie nur direkt nach dem Antippen weiter), jetzt beim Knopf `#data-btn`.
@@ -639,6 +639,11 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   Antippen öffnet ein Menü mit allen Plänen, ihren offenen Mängeln und "Plan hinzufügen". Lange
   Namen werden in der Mitte gekürzt, weil am Ende meist das Geschoss steht (`setPlanName` in `main.ts`).
   Beim Hinzufügen lassen sich mehrere PDFs auf einmal wählen, sie werden nacheinander eingelesen.
+  Seit 4.51 steht direkt neben dem Namen ein umrahmter Knopf "Pläne" (Symbol Stapel, am Telefon ohne
+  Text, `.plan-switch`), und ein Strich (`.cap-sep`) trennt den Zurück-Pfeil ab. Anlass: Auf dem Tablet
+  wurde oft der Zurück-Pfeil getroffen und das Projekt geschlossen statt den Plan zu wechseln. Name und
+  Knopf sind ein einziger `<button id="plan-btn">`, Antippen von beidem öffnet das Menü; bei offenem
+  Menü ist der Knopf dunkelblau. Ohne Pläne ist er ausgeblendet.
 - **Reihenfolge der Pläne:** Steht in `planMeta.position` (seit DB-Version 7, vorher galt die Reihenfolge
   der ids). Sie wird im Plan-Menü über "Reihenfolge" geändert und gilt auch für den Bericht. Im Backup
   gibt es dafür kein eigenes Feld: Der Export schreibt die Pläne in dieser Reihenfolge, der Import legt

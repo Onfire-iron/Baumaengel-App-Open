@@ -635,9 +635,29 @@ select:focus-visible {
   width: min(380px, calc(100vw - 2 * var(--home-edge)));
 }
 
+/* Jede Möglichkeit eingerahmt, damit die vier Einträge klar getrennt sind (seit 4.51) */
+#data-menu {
+  padding: 6px 10px 6px;
+}
+
 .data-item {
   min-height: 62px;
   padding: 8px 12px 8px 8px;
+  border-radius: var(--radius);
+  background: var(--paper-field);
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
+}
+
+[data-theme='sonne'] .data-item {
+  box-shadow: inset 0 0 0 2px var(--paper-edge);
+}
+
+.data-item + .data-item {
+  margin-top: 6px;
+}
+
+#data-menu .menu-label {
+  margin-left: 2px;
 }
 
 .data-text {
@@ -1233,15 +1253,23 @@ a.menu-item {
   height: 56px;
 }
 
-/* Plan-Knopf: oben klein das Projekt, darunter groß der Plan, rechts der Pfeil fürs Menü */
+/* Strich zwischen Zurück-Pfeil und Plan: Beides soll nicht wie ein Knopf wirken */
+.cap-sep {
+  flex: none;
+  width: 1px;
+  height: 30px;
+  margin: 0 4px;
+  background: var(--paper-line);
+}
+
+/* Plan-Knopf: links klein das Projekt, darunter groß der Plan, rechts der umrahmte Knopf "Pläne" */
 .plan-pick {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
   min-height: 48px;
-  padding: 0 6px 0 8px;
+  padding: 0 4px 0 8px;
   border: 0;
   border-radius: var(--radius-lg);
   background: none;
@@ -1277,11 +1305,41 @@ a.menu-item {
   white-space: nowrap;
 }
 
-.plan-pick-row {
+.plan-pick-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+/* Sichtbarer Knopf zum Wechseln, eingerahmt wie die Knöpfe der Startseite */
+.plan-switch {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: 100%;
+  height: 40px;
+  padding: 0 8px 0 10px;
+  border-radius: var(--radius);
+  background: var(--paper-field);
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+[data-theme='sonne'] .plan-switch {
+  box-shadow: inset 0 0 0 2px var(--paper-edge);
+}
+
+.plan-pick[aria-expanded='true'] .plan-switch {
+  background: var(--brand);
+  box-shadow: none;
+  color: var(--on-brand);
+}
+
+.plan-pick:disabled .plan-switch {
+  display: none;
 }
 
 /* Der Planname ist das Wichtigste in der Leiste. Wird er zu lang, fehlt die Mitte und nicht das
@@ -1315,10 +1373,6 @@ a.menu-item {
   height: 26px;
   border-radius: 50%;
   background: var(--well);
-}
-
-.plan-pick:disabled .plan-chevron {
-  display: none;
 }
 
 #plan-menu {
@@ -3479,6 +3533,11 @@ textarea.in {
 
   .plan-name {
     font-size: 15px;
+  }
+
+  /* Am Telefon nur Symbol und Pfeil, damit der Planname Platz behält */
+  .plan-switch-label {
+    display: none;
   }
 
   #page-select {

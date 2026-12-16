@@ -153,14 +153,20 @@
               <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
               <span id="home-dot" hidden></span>
             </button>
-            <!-- Plan wechseln: zeigt den Namen des aktuellen Plans, das Menü listet alle Pläne -->
+            <span class="cap-sep" aria-hidden="true"></span>
+            <!-- Plan wechseln: zeigt den Namen des aktuellen Plans, das Menü listet alle Pläne.
+                 Der umrahmte Knopf "Pläne" direkt daneben macht das sichtbar (seit 4.51): Vorher
+                 wurde oft der Zurück-Pfeil getroffen und das Projekt geschlossen. Name und Knopf
+                 gehören zu einem Knopf, Antippen von beidem öffnet das Menü. -->
             <button id="plan-btn" class="plan-pick" aria-haspopup="true" aria-expanded="false" disabled>
-              <span id="project-name"></span>
-              <span class="plan-pick-row">
+              <span class="plan-pick-text">
+                <span id="project-name"></span>
                 <span id="plan-name" class="plan-name">Kein Plan</span>
-                <span class="plan-chevron">
-                  <svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
-                </span>
+              </span>
+              <span class="plan-switch">
+                <svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5" /></svg>
+                <span class="plan-switch-label">Pläne</span>
+                <svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
               </span>
             </button>
             </div>
