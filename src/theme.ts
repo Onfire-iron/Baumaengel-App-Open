@@ -1,5 +1,5 @@
 // =============================================================
-// Darstellung: Glas, Dunkel oder Sonne. Gilt für dieses Gerät.
+// Darstellung: Hell (intern "glas", Name aus der Zeit mit Glasflächen), Dunkel oder Sonne. Gilt für dieses Gerät.
 // =============================================================
 
 const KEY = 'baumaengel-theme';

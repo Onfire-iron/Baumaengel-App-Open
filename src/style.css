@@ -25,9 +25,31 @@
   --attention: #f5c400; /* gelber Punkt: Backup empfohlen */
   --done: #5f6873;
 
-  /* Glas: nur für die Bedienung. Plan, Fotos und Karten bleiben fest und gut lesbar. */
-  --glass: rgba(255, 255, 255, 0.58);
-  --glass-thick: rgba(255, 255, 255, 0.76); /* für Fenster mit viel Text und Feldern */
+  /* Fester heller Stil (seit 4.45): Fenster, Leisten und Menüs auf Weiß statt Glas,
+     Felder weiß mit feinem Rand, Trennlinien zwischen Zeilen */
+  --paper: #fff;
+  --paper-side: #edf1f5; /* Nebenfläche, z. B. Vorschau im Berichtsfenster */
+  --paper-well: #f0f3f6; /* hinterlegte Kachel, z. B. Textbaustein, Begehungen */
+  --paper-field: #fff;
+  --paper-edge: rgba(11, 31, 51, 0.17); /* Rand der Felder */
+  --paper-line: rgba(11, 31, 51, 0.1); /* Trennlinien */
+
+  /* Getönte Symbolflächen: Fläche und Strich */
+  --tone-blue-bg: #dce8f5;
+  --tone-blue: #00519e;
+  --tone-sage-bg: #d7e8e2;
+  --tone-sage: #2b6a5d;
+  --tone-lilac-bg: #e3e2f2;
+  --tone-lilac: #4a4789;
+  --tone-olive-bg: #e6e8d7;
+  --tone-olive: #59613e;
+  --tone-peach-bg: #f7e3c7;
+  --tone-peach: #8c5815;
+
+  /* Leisten über dem Plan: fast deckend mit etwas Unschärfe. Fenster, Seitenleisten und Menüs
+     (glass-thick) sind fest, siehe "Das Material". */
+  --glass: rgba(255, 255, 255, 0.9);
+  --glass-thick: var(--paper);
   --blur: 26px;
   --saturate: 190%;
   --rim-a: rgba(255, 255, 255, 0.95);
@@ -63,13 +85,29 @@
   --well: rgba(255, 255, 255, 0.09);
   --danger: #ff8078;
   --warn: #ffc27a;
-  --glass: rgba(20, 29, 40, 0.58);
-  --glass-thick: rgba(20, 29, 40, 0.78);
+  --glass: rgba(20, 29, 40, 0.86);
+  --glass-thick: var(--paper);
   --rim-a: rgba(255, 255, 255, 0.42);
   --rim-b: rgba(255, 255, 255, 0.03);
   --rim-c: rgba(255, 255, 255, 0.22);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 14px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --paper: #18212b;
+  --paper-side: #111921;
+  --paper-well: rgba(255, 255, 255, 0.06);
+  --paper-field: rgba(255, 255, 255, 0.05);
+  --paper-edge: rgba(255, 255, 255, 0.17);
+  --paper-line: rgba(255, 255, 255, 0.1);
+  --tone-blue-bg: rgba(90, 170, 240, 0.2);
+  --tone-blue: #9fd0f7;
+  --tone-sage-bg: rgba(110, 195, 170, 0.18);
+  --tone-sage: #9cdac8;
+  --tone-lilac-bg: rgba(150, 145, 235, 0.2);
+  --tone-lilac: #c3c0f6;
+  --tone-olive-bg: rgba(190, 200, 130, 0.17);
+  --tone-olive: #d5dca9;
+  --tone-peach-bg: rgba(240, 170, 90, 0.18);
+  --tone-peach: #f4c88f;
 }
 
 /* Plan invertieren, die Farben bleiben durch die Drehung des Farbtons erhalten */
@@ -94,6 +132,11 @@
   --danger: #a81414;
   --glass: #fff;
   --glass-thick: #fff;
+  --paper: #fff;
+  --paper-side: #eceef1;
+  --paper-well: rgba(0, 10, 20, 0.07);
+  --paper-edge: rgba(0, 10, 20, 0.55);
+  --paper-line: rgba(0, 10, 20, 0.3);
 }
 
 [data-theme='sonne'] .glass,
@@ -204,13 +247,15 @@ body {
   background: var(--glass);
 }
 
+/* Fenster, Seitenleisten und Menüs: fest und hell, ohne Unschärfe und Lichtkante */
 .glass-thick {
   background: var(--glass-thick);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
-/* Lichtkante: hell an den Ecken oben links und unten rechts */
-.glass::before,
-.glass-thick::before {
+/* Lichtkante: hell an den Ecken oben links und unten rechts, nur bei den Leisten */
+.glass::before {
   content: '';
   position: absolute;
   z-index: 3;
@@ -584,8 +629,8 @@ select:focus-visible {
   gap: 4px;
   padding: 0 4px 0 16px;
   border-radius: 24px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  background: var(--paper-field);
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
   color: var(--muted);
 }
 
@@ -1527,7 +1572,8 @@ a.menu-item {
   padding: 12px 14px;
   border: 0;
   border-radius: var(--radius);
-  background: var(--well);
+  background: var(--paper-field);
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
   color: var(--text);
   font: inherit;
   font-size: 16px;
@@ -1627,23 +1673,34 @@ textarea.in {
   font-size: 14px;
 }
 
+/* Unter einer feinen Linie: "Nächster Punkt" groß, darunter "Nochmal setzen" und "Alle Details" */
 .capture-actions {
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 4px 16px 10px;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--paper-line);
 }
 
 .capture-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
+}
+
+#capture .panel-head {
+  padding: 14px 8px 10px 16px;
+}
+
+#capture .panel-head h2 {
+  font-size: 20px;
+  font-weight: 700;
 }
 
 #capture .sheet-body {
   gap: 12px;
-  padding-bottom: 12px;
+  padding-bottom: 16px;
 }
 
 #capture-photos {
@@ -1653,7 +1710,7 @@ textarea.in {
 .capture-actions .btn {
   min-height: 52px;
   padding: 0 12px;
-  border-radius: 18px;
+  border-radius: 16px;
   font-size: 15px;
   white-space: nowrap;
 }
@@ -1663,10 +1720,102 @@ textarea.in {
   font-size: 16px;
 }
 
-/* "Schließen": schlicht als Text, damit die eigentlichen Schritte hervorstechen */
-.capture-actions .capture-close {
-  min-height: 44px;
+/* Umrandeter Knopf: weiß mit feinem Rand wie die Felder */
+.btn.outline {
+  background: var(--paper-field);
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
+}
+
+.btn.outline .i {
   color: var(--muted);
+}
+
+/* Foto aufnehmen und Aus Galerie: zwei gleichwertige Kacheln mit getöntem Symbol (Schnellerfassung und Bearbeitungsfenster) */
+.photo-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.photo-tiles .tile {
+  gap: 8px;
+  min-height: 60px;
+  padding: 8px;
+  transition: transform 0.18s;
+}
+
+.photo-tiles .tile:active {
+  transform: scale(0.97);
+}
+
+.photo-tiles .tile-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.photo-tiles .tile-icon .i {
+  width: 21px;
+  height: 21px;
+}
+
+.tile-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Textbaustein: Titel fett, darunter grau "Aus Vorlage wählen" (wie Begehungen im Berichtsfenster) */
+#capture-blocks-btn {
+  gap: 12px;
+  min-height: 68px;
+  padding: 10px 14px 10px 10px;
+}
+
+#capture-blocks-btn .tile-label {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+#capture-blocks-btn .tile-value {
+  font-size: 14px;
+  font-weight: 450;
+}
+
+/* Symbol über der Beschriftung, damit beide Wörter Platz haben: im Bearbeitungsfenster
+   (nur 358 px breit) immer, in der Schnellerfassung nur am Telefon */
+#panel .photo-tiles .tile {
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px;
+}
+
+#panel .photo-tiles .tile-title {
+  flex: none;
+  max-width: 100%;
+  text-align: center;
+}
+
+@media (max-width: 699px) {
+  .photo-tiles .tile {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 6px;
+  }
+
+  .photo-tiles .tile-title {
+    flex: none;
+    max-width: 100%;
+    text-align: center;
+  }
 }
 
 /* Punkt duplizieren im Bearbeitungsfenster, über "Punkt löschen" */
@@ -1709,8 +1858,9 @@ textarea.in {
   min-height: 60px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 16px;
-  background: var(--well);
+  border-radius: 14px;
+  background: var(--paper-field);
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
   color: var(--text);
   font-family: inherit;
   text-align: left;
@@ -1784,8 +1934,14 @@ textarea.in {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--brand);
-  color: var(--on-brand);
+  background: var(--tone-blue-bg);
+  color: var(--tone-blue);
+}
+
+/* Kachel, die ein eigenes Fenster öffnet (Textbaustein, Begehungen): hinterlegt statt umrandet */
+.block-tile {
+  background: var(--paper-well);
+  box-shadow: none;
 }
 
 .block-tile .tile-value {
@@ -1849,22 +2005,6 @@ textarea.in {
   font-weight: 550;
 }
 
-/* Zwei Knöpfe nebeneinander: Foto aufnehmen und Aus Galerie */
-.photo-buttons {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.photo-buttons .btn {
-  min-height: 56px;
-  gap: 6px;
-  padding: 0 6px;
-  font-size: 14px;
-  white-space: nowrap;
-  border-radius: 16px;
-}
-
 /* Erledigt-Schalter */
 .switch-row {
   display: flex;
@@ -1875,7 +2015,7 @@ textarea.in {
   padding: 0 14px;
   border: 0;
   border-radius: 16px;
-  background: var(--well);
+  background: var(--paper-well);
   color: var(--text);
   font-family: inherit;
   font-size: 16px;
@@ -2020,8 +2160,6 @@ textarea.in {
 #list-search {
   flex: none;
   margin: 0 16px 8px;
-  background: var(--well);
-  box-shadow: none;
 }
 
 #list-search input {
@@ -2205,7 +2343,8 @@ textarea.in {
 #profile-list {
   margin-top: 12px;
   border-radius: var(--radius);
-  background: var(--well);
+  background: var(--paper-field);
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
 }
 
 #profile-list {
@@ -2215,6 +2354,7 @@ textarea.in {
 /* Ohne Profile steht hier nur ein Hinweis: ohne Fläche, damit er nicht wie ein Knopf aussieht */
 #profile-list:has(.list-empty) {
   background: none;
+  box-shadow: none;
 }
 
 #profile-list .list-empty {
@@ -2384,7 +2524,9 @@ textarea.in {
 
 .dialog-box h2 {
   margin: 0 0 14px;
-  font-size: 24px;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
 }
 
 .dialog-box.wide-box {
@@ -2501,14 +2643,6 @@ textarea.in {
   margin-bottom: 0;
 }
 
-/* Auf der eingelassenen Fläche heben sich die Felder hell ab */
-.report-section-body .field input,
-.report-section-body .field textarea,
-.report-section-body .choice,
-.report-section-body .suggestion {
-  background: var(--surface);
-}
-
 .field-head {
   display: flex;
   align-items: center;
@@ -2622,53 +2756,8 @@ textarea.in {
 }
 
 /* ---------- Berichtsfenster: heller Stil ----------
-   Fest statt Glas, reines Weiß, Abschnitte als Zeilen mit Trennlinien.
-   Die Symbole stehen auf getönten Flächen, jede Gruppe in eigener Farbe. */
-:root {
-  --paper: #fff;
-  --paper-side: #edf1f5; /* Vorschau rechts, wie der Hintergrund der App */
-  --paper-well: #f0f3f6; /* hinterlegte Kachel, z. B. Begehungen */
-  --paper-field: #fff;
-  --paper-edge: rgba(11, 31, 51, 0.17); /* Rand der Felder */
-  --paper-line: rgba(11, 31, 51, 0.1); /* Trennlinien zwischen den Abschnitten */
-
-  /* Getönte Symbolflächen: Fläche und Strich */
-  --tone-sage-bg: #d7e8e2;
-  --tone-sage: #2b6a5d;
-  --tone-lilac-bg: #e3e2f2;
-  --tone-lilac: #4a4789;
-  --tone-olive-bg: #e6e8d7;
-  --tone-olive: #59613e;
-  --tone-peach-bg: #f7e3c7;
-  --tone-peach: #8c5815;
-}
-
-[data-theme='dunkel'] {
-  --paper: #18212b;
-  --paper-side: #111921;
-  --paper-well: rgba(255, 255, 255, 0.06);
-  --paper-field: rgba(255, 255, 255, 0.05);
-  --paper-edge: rgba(255, 255, 255, 0.17);
-  --paper-line: rgba(255, 255, 255, 0.1);
-  --tone-sage-bg: rgba(110, 195, 170, 0.18);
-  --tone-sage: #9cdac8;
-  --tone-lilac-bg: rgba(150, 145, 235, 0.2);
-  --tone-lilac: #c3c0f6;
-  --tone-olive-bg: rgba(190, 200, 130, 0.17);
-  --tone-olive: #d5dca9;
-  --tone-peach-bg: rgba(240, 170, 90, 0.18);
-  --tone-peach: #f4c88f;
-}
-
-/* Sonne: reines Weiß und kräftige Ränder */
-[data-theme='sonne'] {
-  --paper: #fff;
-  --paper-side: #eceef1;
-  --paper-well: rgba(0, 10, 20, 0.07);
-  --paper-edge: rgba(0, 10, 20, 0.55);
-  --paper-line: rgba(0, 10, 20, 0.3);
-}
-
+   Beschriftung über Datum und Ersteller, Abschnitte als Zeilen mit Trennlinien,
+   Symbole auf getönten Flächen. Die Farben dazu stehen oben bei der Gestaltung. */
 .tone-sage {
   background: var(--tone-sage-bg);
   color: var(--tone-sage);
@@ -2687,16 +2776,6 @@ textarea.in {
 .tone-peach {
   background: var(--tone-peach-bg);
   color: var(--tone-peach);
-}
-
-#report-dialog .dialog-box {
-  background: var(--paper);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-#report-dialog .dialog-box::before {
-  display: none;
 }
 
 #report-dialog .report-main {
@@ -2837,9 +2916,6 @@ textarea.in {
 }
 
 /* Felder in den Abschnitten: hell mit Rand wie Datum und Ersteller */
-#report-dialog .report-section-body .field input,
-#report-dialog .report-section-body .field textarea,
-#report-dialog .report-section-body .choice,
 #report-dialog .report-section-body .suggestion,
 #report-dialog .proofs-view {
   background: var(--paper-field);
@@ -3241,11 +3317,6 @@ textarea.in {
   margin: 0;
 }
 
-.choice-search {
-  background: var(--well);
-  box-shadow: none;
-}
-
 #choice-dialog .dialog-box {
   display: flex;
   flex-direction: column;
@@ -3281,8 +3352,9 @@ textarea.in {
   min-height: 60px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 16px;
-  background: var(--well);
+  border-radius: 14px;
+  background: var(--paper-field);
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
   color: var(--text);
   font-family: inherit;
   font-size: 15px;
@@ -3303,13 +3375,14 @@ textarea.in {
 
 @media (hover: hover) {
   .choice:hover:not(.selected) {
-    background: var(--border);
+    background: var(--paper-well);
   }
 }
 
 .choice.selected {
   padding-right: 34px;
   background: var(--brand);
+  box-shadow: none;
   color: var(--on-brand);
 }
 

@@ -513,7 +513,7 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   `RETIRED_AT` und steckt auch in `defaultEntries()` (also auch bei Neuinstallationen): So bringt eine alte
   Listen-Datei mit der unveränderten Vorgabe sie nicht zurück, eine spätere echte Änderung schon. Wer ein
   Gewerk wieder braucht, legt es einfach neu an oder liest es über die Excel-Vorlage ein.
-- **Punkt-Menü (Schnellerfassung und Bearbeitungsfenster):** Seit 4.24 im neuen Aufbau (Aktionen der Schnellerfassung seit 4.30 untereinander: "Nächster Punkt", darunter "Nochmal setzen" und "Alle Details", dann "Schließen"): Überschrift oben,
+- **Punkt-Menü (Schnellerfassung und Bearbeitungsfenster):** Seit 4.24 im neuen Aufbau (Aktionen der Schnellerfassung seit 4.30 untereinander: "Nächster Punkt", darunter "Nochmal setzen" und "Alle Details"; seit 4.45 unter einer Trennlinie, Schließen als ✕ oben rechts, Foto und Galerie als gleichwertige helle Kacheln mit getöntem Symbol `.photo-tiles`, ebenso im Bearbeitungsfenster ("Alle Details", dort wegen 358 px Breite immer Symbol über Text), umrandete Knöpfe `.btn.outline`): Überschrift oben,
   Foto aufnehmen und Aus Galerie nebeneinander, darunter die Miniaturen; Textbaustein als Kachel; Gewerk, Firma,
   Festgestellt und Frist als Kacheln im Raster (Firma noch als Eingabefeld mit Vorschlägen). Die Datumskacheln zeigen das Datum als Text, darüber liegt
   unsichtbar das Datumsfeld (`.date-tile`), das am Finger die Auswahl des Geräts öffnet und am Rechner per
@@ -555,6 +555,13 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   Beschriftung über Datum und Ersteller, Abschnitte als Zeilen mit Trennlinien, Symbole auf getönten
   Flächen (`.tone-sage`, `-lilac`, `-olive`, `-peach`, Farben in `style.css` für Hell, Dunkel und Sonne).
   Die Auswahl der Punkttypen heißt "In den Bericht aufnehmen" und ist sonst unverändert.
+- **Heller Stil für die ganze App (seit 4.45):** Fenster, Seitenleisten und Menüs (`.glass-thick`)
+  sind fest (`--glass-thick: var(--paper)`), ohne Unschärfe und Lichtkante. Nur die schwebenden Leisten
+  über dem Plan (`.glass`) sind noch leicht durchscheinend. Eingabefelder, Suchfelder, Kacheln und
+  Auswahlkacheln sind weiß mit feinem Rand (`--paper-field`, `--paper-edge`). Kacheln, die ein eigenes
+  Fenster öffnen (`.block-tile`), und Schalterzeilen sind hinterlegt (`--paper-well`). Die Symbolfläche
+  in Kacheln ist blau getönt (`--tone-blue`). Alle Farben stehen oben in `style.css` bei Hell, Dunkel
+  und Sonne. Die Darstellung "Glas" heißt jetzt "Hell", der gespeicherte Wert bleibt `glas`.
 - **Daneben tippen schließt:** Bei allen Fenstern mit abgedunkeltem Hintergrund wirkt ein Tipp auf die
   dunkle Fläche wie der Schließen-Knopf (`outside-tap.ts`), nur wenn der Finger auch dort aufgesetzt hat.
   Ausnahmen: Während der Bericht entsteht, bleibt das Fenster offen. Im Projektfenster wird bei
