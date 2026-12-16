@@ -65,7 +65,7 @@ Einstellungen in `vitest.config.ts`, Tests in `tests/`:
 |---|---|
 | `migrations.test.ts` | Erster Start und die Umstellung alter Datenbanken (Version 8, 9, 12 und 13) bis zur aktuellen |
 | `backup.test.ts` | Backup sichern und auf leerem Gerät einlesen (alle Felder, Fotos, Nummern), Sammelbackup, Backups der Version 2, Kennungen beim Umzug und bei Kopien, fremde und beschädigte Dateien |
-| `master-entries.test.ts` | Gleichheit von Namen (`nameKey`, `entryKey`), Vorgaben, Prüfen von Einträgen aus Dateien |
+| `master-entries.test.ts` | Gleichheit von Namen (`nameKey`, `entryKey`), Vorgaben, Prüfen von Einträgen aus Dateien, Inhalt einer Listen-Datei für die Meldung (`describeEntries`) |
 | `master-merge.test.ts` | Stammdaten anlegen und zusammenführen (`addMaster`, `mergeMaster`) |
 | `list-import.test.ts` | Excel lesen (beide Speicherarten) und den Import mit allen Zeilen-Zuständen |
 | `uids.test.ts` | Neue uids für jeden Eintrag, Änderungszeiten (was zählt als Änderung, was nicht), uid nur einmal |
@@ -458,6 +458,11 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   dazu (außer der Name ist schon da), sonst gilt die neuere Fassung. Grenze: Legen zwei Geräte denselben
   Namen getrennt an, behält jedes seine uid; ein späteres Löschen gilt dann nur für die eigene.
   Startseite, "Sichern und Importieren": "Listen sichern" / "Listen importieren" (JSON, `master-data.ts`).
+  Seit 4.48 nennt die Meldung nach dem Einlesen einer Listen-Datei auch, was in ihr steht
+  (`describeEntries` in `master-entries.ts`, z. B. "16 Gewerke, 2 Firmen, keine Textbausteine"). Anlass:
+  Auf dem Tablet wurde eine alte, vom Tablet selbst gesicherte Datei ohne Textbausteine eingelesen, die
+  Meldung "schon alles da" stimmte, half aber nicht weiter. Textbausteine kommen nur aus der Excel-Vorlage
+  (oder aus einer Listen-Datei eines Geräts, auf dem die Vorlage schon eingelesen wurde).
 - **Firmen und Personen (seit 4.31):** Weitere Stammdaten-Arten `company` und `person`. Personen haben
   `companyUid` (ihre Firma) und `role` (Funktion); zwei gleichnamige Personen in verschiedenen Firmen sind
   zwei Einträge (`entryKey`). DB-Version 11 füllt die Listen einmalig aus vorhandenen Daten (Firmen der

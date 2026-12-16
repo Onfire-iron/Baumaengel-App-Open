@@ -88,11 +88,11 @@ listsInput.addEventListener('change', async () => {
       await openListImport(file, setStatus);
       return;
     }
-    const { added, changed } = await importMasterData(file);
+    const { added, changed, contents } = await importMasterData(file);
     setStatus(
       added || changed
-        ? `Listen eingelesen: ${added} neu, ${changed} aktualisiert.`
-        : 'Listen eingelesen: Es war schon alles da.'
+        ? `Listen importiert: ${added} neu, ${changed} aktualisiert. In der Datei: ${contents}.`
+        : `Nichts Neues, das war schon alles da. In der Datei: ${contents}.`
     );
   } catch (err) {
     console.error(err);

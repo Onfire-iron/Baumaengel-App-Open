@@ -7,7 +7,7 @@
 //   beim Antippen der Kategorie gleich eingesetzt (wenn noch keine eigene Überschrift dasteht).
 // - Notizen: Antippen fügt den Baustein als Zeile an, nochmal Antippen nimmt ihn wieder heraus.
 // Jede Änderung geht sofort an den Mangel (main.ts speichert und merkt sie für Rückgängig).
-// Die Bausteine kommen aus den Stammdaten, gefüllt über "Listen einlesen" (Excel-Vorlage).
+// Die Bausteine kommen aus den Stammdaten, gefüllt über "Listen importieren" (Excel-Vorlage).
 // Regeln und Piktogramme: text-block-rules.ts. Die alte Tabelle textBlocks wird hier nicht mehr benutzt.
 
 import * as store from './db.ts';
@@ -89,7 +89,7 @@ function showCategories() {
   }
   hint.textContent = groups.length
     ? 'Kategorie wählen.'
-    : 'Noch keine Textbausteine. Sie kommen über „Listen einlesen“ auf der Startseite (Excel-Vorlage, Reiter „Textbausteine“).';
+    : 'Noch keine Textbausteine. Sie kommen über „Sichern und Importieren“ → „Listen importieren“ auf der Startseite (Excel-Vorlage, Reiter „Textbausteine“).';
 }
 
 function pickCategory(group: BlockCategory) {

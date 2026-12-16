@@ -1,7 +1,8 @@
 // Stammdaten-Einträge: Gleichheit von Namen, Schlüssel und das Prüfen von Einträgen aus Dateien
 import { describe, expect, it } from 'vitest';
 import { RETIRED_AT, RETIRED_TRADES, TRADES } from '../src/defects.ts';
-import { defaultEntries, defaultUid, entryKey, nameKey, readEntry } from '../src/master-entries.ts';
+import { defaultEntries, defaultUid, describeEntries, entryKey, nameKey, readEntry } from '../src/master-entries.ts';
+import type { MasterKind } from '../src/types.ts';
 
 describe('nameKey', () => {
   it('ignoriert Groß/klein, Umlaute und doppelte Leerzeichen', () => {
@@ -91,5 +92,26 @@ describe('readEntry', () => {
     expect(block.name).toHaveLength(500);
     expect(block.category).toBe('Tür');
     expect(block.blockType).toBe('note');
+  });
+});
+
+describe('describeEntries (Meldung nach dem Einlesen einer Listen-Datei)', () => {
+  const entry = (kind: MasterKind, deleted = false) => ({ kind, deleted });
+
+  it('zählt je Art, ohne Lösch-Vermerke, und nennt fehlende Textbausteine', () => {
+    const entries = [
+      ...Array.from({ length: 16 }, () => entry('trade')),
+      entry('trade', true),
+      entry('company'),
+      entry('company'),
+      entry('person'),
+      entry('occasion'),
+    ];
+    expect(describeEntries(entries)).toBe('16 Gewerke, 2 Firmen, 1 Person, 1 Veranlassung, keine Textbausteine');
+  });
+
+  it('nennt Textbausteine mit Anzahl, leere Arten fallen weg', () => {
+    expect(describeEntries([entry('textblock'), entry('textblock'), entry('trade')])).toBe('1 Gewerk, 2 Textbausteine');
+    expect(describeEntries([entry('textblock')])).toBe('1 Textbaustein');
   });
 });

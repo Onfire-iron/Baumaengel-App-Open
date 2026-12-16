@@ -47,6 +47,26 @@ export function entryKey(entry: Pick<MasterEntry, 'kind' | 'name' | 'companyUid'
   return `${entry.kind}|${nameKey(entry.name)}|${extra}`;
 }
 
+// Was in einer Listen-Datei steht, für die Meldung nach dem Einlesen, z. B. "16 Gewerke, 2 Firmen,
+// keine Textbausteine". Textbausteine werden immer genannt: Fehlen sie, ist es meist die falsche Datei.
+const KIND_TEXT: Record<MasterKind, [string, string]> = {
+  trade: ['Gewerk', 'Gewerke'],
+  company: ['Firma', 'Firmen'],
+  person: ['Person', 'Personen'],
+  occasion: ['Veranlassung', 'Veranlassungen'],
+  textblock: ['Textbaustein', 'Textbausteine'],
+};
+
+export function describeEntries(entries: Pick<MasterEntry, 'kind' | 'deleted'>[]): string {
+  const parts = MASTER_KINDS.map((kind) => {
+    const count = entries.filter((entry) => entry.kind === kind && !entry.deleted).length;
+    const [one, many] = KIND_TEXT[kind];
+    if (count === 0) return kind === 'textblock' ? `keine ${many}` : '';
+    return `${count} ${count === 1 ? one : many}`;
+  });
+  return parts.filter(Boolean).join(', ');
+}
+
 export function defaultUid(kind: MasterKind, name: string): string {
   return `vorgabe:${kind}:${nameKey(name)}`;
 }

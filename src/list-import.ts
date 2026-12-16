@@ -1,5 +1,5 @@
 // =============================================================
-// Listen aus Excel einlesen: Vorschau-Fenster ("Listen einlesen" im Menü der Startseite)
+// Listen aus Excel einlesen: Vorschau-Fenster ("Listen importieren" unter "Sichern und Importieren")
 // =============================================================
 //
 // Zeigt den Plan aus list-import-plan.ts je Reiter: fehlerhafte Zeilen gleich sichtbar, die neuen zum

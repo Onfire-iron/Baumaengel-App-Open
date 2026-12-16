@@ -1,5 +1,5 @@
 // =============================================================
-// Stammdaten als Datei weitergeben: "Listen sichern" und "Listen einlesen" (Menü der Startseite)
+// Stammdaten als Datei weitergeben: "Listen sichern" und "Listen importieren" ("Sichern und Importieren")
 // =============================================================
 //
 // Bis zum Abgleich über SharePoint wandern die Listen so zwischen PC und Tablet. Die Datei enthält alle
@@ -8,7 +8,7 @@
 
 import * as store from './db.ts';
 import { todayIso } from './defects.ts';
-import { readEntry } from './master-entries.ts';
+import { describeEntries, readEntry } from './master-entries.ts';
 import type { MasterEntry } from './types.ts';
 
 const FORMAT = 'baumaengel-listen';
@@ -24,7 +24,8 @@ export async function exportMasterData(): Promise<{ blob: Blob; fileName: string
   };
 }
 
-export async function importMasterData(file: Blob): Promise<{ added: number; changed: number }> {
+// contents: was in der Datei steht (describeEntries), damit die Meldung auch "nichts Neues" erklärt
+export async function importMasterData(file: Blob): Promise<{ added: number; changed: number; contents: string }> {
   let data: { format?: unknown; version?: unknown; entries?: unknown };
   try {
     data = JSON.parse(await file.text());
@@ -38,5 +39,6 @@ export async function importMasterData(file: Blob): Promise<{ added: number; cha
     throw new Error('Die Datei stammt von einer neueren App-Version. Bitte erst die App aktualisieren.');
   }
   const entries = data.entries.map(readEntry).filter((entry): entry is MasterEntry => entry !== null);
-  return store.mergeMaster(entries);
+  const { added, changed } = await store.mergeMaster(entries);
+  return { added, changed, contents: describeEntries(entries) };
 }
