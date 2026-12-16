@@ -45,7 +45,7 @@
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </div>
-        <!-- Suche und Sicherung aller Projekte, erst sichtbar, wenn es Projekte gibt -->
+        <!-- Suche, erst sichtbar, wenn es Projekte gibt -->
         <div id="home-tools" hidden>
         <div id="project-search">
           <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13ZM15.300 15.300 20 20" /></svg>
@@ -54,10 +54,6 @@
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </div>
-        <button id="backup-all-btn" class="btn soft" aria-label="Alle Projekte sichern">
-          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M8 11H5v9h14v-9h-3" /></svg>
-          <span class="label">Alle sichern</span>
-        </button>
         </div>
         <div id="project-list"></div>
       </main>
@@ -82,16 +78,15 @@
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.500 20a7.500 7.500 0 0 1 15 0" /></svg>
             <span id="profile-label" class="label">Profil wählen</span>
           </button>
-          <button id="import-btn" class="btn" aria-label="Backup importieren">
-            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" /></svg>
-            <span class="label">Backup importieren</span>
+          <button id="data-btn" class="btn" aria-label="Sichern und Importieren" aria-haspopup="true" aria-expanded="false">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v12M4.500 6.500 8 3l3.500 3.500M16 9v12M12.500 17.500 16 21l3.500-3.500" /></svg>
+            <span class="label">Sichern und Importieren</span>
           </button>
-          <input id="import-input" type="file" hidden />
           <button id="new-project-btn" class="btn primary">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             <span class="label">Neues Projekt</span>
           </button>
-          <button id="home-menu-btn" class="btn icon" aria-label="Darstellung und Listen" aria-haspopup="true" aria-expanded="false">
+          <button id="home-menu-btn" class="btn icon" aria-label="Darstellung" aria-haspopup="true" aria-expanded="false">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" /></svg>
           </button>
         </div>
@@ -100,6 +95,31 @@
         <p class="menu-label">Bereich</p>
         <div id="division-list"></div>
       </div>
+      <!-- Alles zum Sichern und Importieren an einer Stelle: Projekte (backup.ts) und Listen für alle
+           Projekte (Stammdaten wie Gewerke, master-data.ts und list-import.ts) -->
+      <div id="data-menu" class="menu glass-thick" hidden>
+        <p class="menu-label">Projekte</p>
+        <button id="backup-all-btn" class="menu-item data-item">
+          <span class="tile-icon tone-blue"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M5 14v5h14v-5" /></svg></span>
+          <span class="data-text"><span class="data-title">Alle Projekte sichern</span><span class="data-hint">Eine ZIP-Datei mit allen Projekten aller Bereiche</span></span>
+        </button>
+        <button id="import-btn" class="menu-item data-item">
+          <span class="tile-icon tone-blue"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 14v5h14v-5" /></svg></span>
+          <span class="data-text"><span class="data-title">Projekte importieren</span><span class="data-hint">Backup eines Projekts oder Sammelbackup</span></span>
+        </button>
+        <input id="import-input" type="file" hidden />
+        <p class="menu-label">Listen für alle Projekte</p>
+        <button id="lists-export-btn" class="menu-item data-item">
+          <span class="tile-icon tone-lilac"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M5 14v5h14v-5" /></svg></span>
+          <span class="data-text"><span class="data-title">Listen sichern</span><span class="data-hint">Gewerke, Firmen, Personen, Veranlassungen, Textbausteine</span></span>
+        </button>
+        <button id="lists-import-btn" class="menu-item data-item">
+          <span class="tile-icon tone-lilac"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 14v5h14v-5" /></svg></span>
+          <span class="data-text"><span class="data-title">Listen importieren</span><span class="data-hint">Listen-Datei der App oder Excel-Vorlage</span></span>
+        </button>
+        <input id="lists-import-input" type="file" accept=".json,application/json,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+        <p class="data-note">Ein einzelnes Projekt sichern: „…“ auf seiner Karte, dann „Backup“.</p>
+      </div>
       <div id="home-menu" class="menu glass-thick" hidden>
         <p class="menu-label">Darstellung</p>
         <div class="segmented">
@@ -107,11 +127,6 @@
           <button class="seg-btn plain" data-theme-choice="dunkel">Dunkel</button>
           <button class="seg-btn plain" data-theme-choice="sonne">Sonne</button>
         </div>
-        <!-- Stammdaten (Gewerke usw.) zwischen Geräten weitergeben oder aus Excel einlesen, siehe master-data.ts und list-import.ts -->
-        <p class="menu-label">Listen für alle Projekte</p>
-        <button id="lists-export-btn" class="menu-item">Listen sichern</button>
-        <button id="lists-import-btn" class="menu-item">Listen einlesen</button>
-        <input id="lists-import-input" type="file" accept=".json,application/json,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
       </div>
     </div>
 

@@ -45,16 +45,20 @@ let readyBackup: ExportedBackup | null = null; // fertig erstelltes Backup, wart
 let thumbUrls: string[] = []; // Adressen der gerade angezeigten Plan-Vorschauen
 let thumbRun = 0; // Eine neue Liste beendet das Nachladen für die alte
 let shownCards: { element: HTMLElement; searchText: string }[] = []; // für die Suche
-let projectCount = 0; // alle Projekte, auch die anderer Bereiche ("Alle sichern" sichert alle)
+let projectCount = 0; // alle Projekte, auch die anderer Bereiche ("Alle Projekte sichern" sichert alle)
 const noMatch = createNoMatch();
 
 bindMenu(document.getElementById('home-menu-btn')!, document.getElementById('home-menu')!);
+
+// "Sichern und Importieren": Projekte und Listen an einer Stelle
+const dataBtn = document.getElementById('data-btn') as HTMLButtonElement;
+bindMenu(dataBtn, document.getElementById('data-menu')!);
 
 // ---------- Listen für alle Projekte (Gewerke usw.) als Datei, siehe master-data.ts und list-import.ts ----------
 
 // Die Datei entsteht schon beim Öffnen des Menüs: Das iPad gibt sie nur direkt nach dem Antippen weiter
 let preparedLists: ReturnType<typeof exportMasterData> | null = null;
-document.getElementById('home-menu-btn')!.addEventListener('click', () => {
+dataBtn.addEventListener('click', () => {
   preparedLists = exportMasterData();
   preparedLists.catch(console.error);
 });
@@ -155,7 +159,8 @@ export async function renderHome(): Promise<void> {
   shownCards = cards;
   projectCount = projects.length;
   showDivision();
-  homeTools.hidden = projects.length === 0; // "Alle sichern" auch, wenn dieser Bereich leer ist
+  homeTools.hidden = cards.length === 0; // Suche nur, wenn es hier etwas zu suchen gibt
+  backupAllBtn.disabled = projects.length === 0; // auch, wenn dieser Bereich leer ist
   searchInput.disabled = cards.length === 0;
   renderSummary(cards.map((card) => card.stats));
 
@@ -169,7 +174,7 @@ export async function renderHome(): Promise<void> {
     const hint = document.createElement('p');
     if (projects.length === 0) {
       heading.textContent = 'Noch keine Projekte';
-      hint.textContent = 'Lege ein neues Projekt an oder importiere ein Backup.';
+      hint.textContent = 'Lege ein neues Projekt an oder importiere ein Backup über „Sichern und Importieren“.';
     } else {
       // Es gibt Projekte, nur nicht in diesem Bereich
       heading.textContent = `Keine Projekte in „${divisionName(active)}“`;
@@ -433,7 +438,7 @@ function backupProject(project: Project) {
   return prepareBackup(() => exportProject(project.id, setStatus), `Backup von „${project.name}“`);
 }
 
-// Alle Projekte in einer Datei. Lässt sich auf einem anderen Gerät über "Backup importieren" einlesen.
+// Alle Projekte in einer Datei. Lässt sich auf einem anderen Gerät über "Projekte importieren" einlesen.
 backupAllBtn.addEventListener('click', () => {
   const count = projectCount; // alle Bereiche, nicht nur die angezeigten
   const label = `Sammelbackup mit ${count === 1 ? 'einem Projekt' : `${count} Projekten`}`;
@@ -460,7 +465,7 @@ async function prepareBackup(create: () => Promise<ExportedBackup>, label: strin
     setStatus('Das Backup konnte nicht erstellt werden.');
   } finally {
     preparing = false;
-    backupAllBtn.disabled = false;
+    backupAllBtn.disabled = projectCount === 0;
   }
 }
 

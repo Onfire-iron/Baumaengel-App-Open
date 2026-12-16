@@ -161,7 +161,7 @@ eingerichtet …" und danach von selbst "Offline bereit". Erst dann funktioniert
 - **Nur diese eine Adresse benutzen.** Die Daten im Gerät hängen an der Adresse (siehe Zertifikate unten).
   Auf den Geräten die App nur über die Subdomain öffnen und auf den Home-Bildschirm legen.
 - **Umzug vom WLAN-Test:** Was unter `https://<IP>:4173` auf einem Gerät liegt, ist unter der neuen Adresse
-  nicht zu sehen. Dort zuerst "Alle sichern", dann unter der neuen Adresse "Backup importieren".
+  nicht zu sehen. Dort zuerst "Alle Projekte sichern", dann unter der neuen Adresse "Projekte importieren".
 
 ## Android-App (Capacitor)
 
@@ -206,7 +206,7 @@ nennt den SDK-Pfad und ist nicht in Git. Capacitor 8.6.2 verlangt compileSdk 36 
 - Links mit `target="_blank"` (Google Maps) gibt die App an Android weiter, damit die Maps-App öffnet.
 - Kein Service Worker: Alle Dateien stecken in der APK. Updates der App gibt es nur mit neuer APK.
 - Die Daten der App liegen getrennt von denen in Chrome (andere Adresse: `https://localhost`).
-  Umzug wie immer über "Alle sichern" und "Backup importieren".
+  Umzug wie immer über "Alle Projekte sichern" und "Projekte importieren".
 - Keine automatische Sicherung ins Google-Konto und kein Mitnehmen beim Geräteumzug (seit 4.37:
   `allowBackup="false"` im Manifest, ab Android 12 `res/xml/data_extraction_rules.xml`). Dienstliche Daten sollen
   nicht im privaten Google-Konto des Geräts landen. Gesichert wird nur über die Backups der App.
@@ -251,10 +251,10 @@ Die Geräte im Einsatz bekommen die **Release-APK** (`npm run android:release`).
   so ohne Datenverlust. Debug- und Release-APK haben verschiedene Schlüssel und lassen sich nicht
   übereinander installieren.
 - **Umstieg eines Geräts von Debug auf Release** (die App muss dafür einmal gelöscht werden, das löscht ihre
-  Daten): vorher in der App "Alle sichern" **und** "Listen sichern" (Firmen, Personen, Textbausteine usw.
+  Daten): vorher in der App "Alle Projekte sichern" **und** "Listen sichern" (Firmen, Personen, Textbausteine usw.
   stecken nicht in den Projekt-Backups), Dateien liegen in `Documents/Baumaengel` und bleiben dort.
-  Dann `adb uninstall de.baumaengel.app`, Release-APK installieren, "Backup importieren" und
-  "Listen einlesen", Profil neu anlegen (Profile gehören zum Gerät und sind in keinem Backup).
+  Dann `adb uninstall de.baumaengel.app`, Release-APK installieren, "Projekte importieren" und
+  "Listen importieren", Profil neu anlegen (Profile gehören zum Gerät und sind in keinem Backup).
 
 ## Projektaufbau
 
@@ -300,7 +300,7 @@ src/
   choice-dialog.ts    Auswahlfenster für Gewerk, Firma, Person: Suche, Ergänzen, Ändern, Löschen
   party-fields.ts     Eingabefelder der Beteiligten mit "Aus der Liste" (Projekt- und Berichtsfenster)
   master-entries.ts   Stammdaten: Aufbau der Einträge, Vorgaben, feste Kennungen
-  master-data.ts      Stammdaten als Datei: "Listen sichern" / "Listen einlesen"
+  master-data.ts      Stammdaten als Datei: "Listen sichern" / "Listen importieren"
   list-import-plan.ts Excel-Vorlage: Zeilen prüfen und den Import planen (ohne Fenster)
   list-import.ts      Excel-Vorlage: Vorschau-Fenster
   xlsx-read.ts        Zellen einer .xlsx lesen (ZIP + XML, ohne eigene Excel-Bibliothek)
@@ -362,12 +362,12 @@ src/
   Import sie, z. B. beim Umzug auf ein neues Gerät oder eine neue Adresse. Sonst (zweiter Import desselben
   Backups, ältere Backups ohne uids) bekommt alles neue uids: Es ist dann eine Kopie.
 
-**Sammelbackup ("Alle sichern" auf der Startseite):** Alle Projekte in einem ZIP. Jedes Projekt liegt in
+**Sammelbackup ("Alle Projekte sichern" auf der Startseite):** Alle Projekte in einem ZIP. Jedes Projekt liegt in
 einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen Backups, dazu kommt
 `sammlung.json` (Format `baumaengel-sammelbackup`, Version 1) mit der Liste der Ordner.
 
 - Bewusst kein ZIP im ZIP: Sonst lägen beim Erstellen auf dem iPad alle Daten zweimal im Speicher.
-- "Backup importieren" erkennt beide Arten selbst (`importBackup` in `backup.ts`). Beim Sammelbackup
+- "Projekte importieren" erkennt beide Arten selbst (`importBackup` in `backup.ts`). Beim Sammelbackup
   fragt die App vorher nach und sagt, welche Projekte es schon gibt (die kommen als Kopie dazu).
   Scheitert ein Projekt, geht es mit den übrigen weiter, die Meldung nennt das gescheiterte.
 - Nach "Datei sichern" gilt jedes enthaltene Projekt als gesichert (Backup-Erinnerung).
@@ -391,7 +391,7 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   Startseite zeigt nur dessen Projekte, die Wahl steht wie das Profil im `localStorage`
   (`baumaengel-division`). Neue Projekte kommen in den gewählten Bereich, ändern lässt er sich in
   "Projekt bearbeiten". Das Standardlogo im Bericht ist das des Bereichs, ohne Bereich das App-Logo
-  (`public/logo.png`). "Alle sichern" sichert alle Projekte aller Bereiche. Projekte von vor DB-Version 8 sind
+  (`public/logo.png`). "Alle Projekte sichern" sichert alle Projekte aller Bereiche. Projekte von vor DB-Version 8 sind
   "Ohne Bereich".
 - **Karte:** "In Google Maps" in den "…"-Menüs (Projektkarte und Projekt) und die Adresse auf dem
   Deckblatt des Berichts öffnen `https://www.google.com/maps/search/?api=1&query=…`. Das geht auf iPad,
@@ -457,7 +457,7 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   damit sie auf zwei Geräten nicht doppelt entstehen. Zusammenführen in `mergeMaster`: unbekannte uid kommt
   dazu (außer der Name ist schon da), sonst gilt die neuere Fassung. Grenze: Legen zwei Geräte denselben
   Namen getrennt an, behält jedes seine uid; ein späteres Löschen gilt dann nur für die eigene.
-  Startseite, Menü (Sonne): "Listen sichern" / "Listen einlesen" (JSON, `master-data.ts`).
+  Startseite, "Sichern und Importieren": "Listen sichern" / "Listen importieren" (JSON, `master-data.ts`).
 - **Firmen und Personen (seit 4.31):** Weitere Stammdaten-Arten `company` und `person`. Personen haben
   `companyUid` (ihre Firma) und `role` (Funktion); zwei gleichnamige Personen in verschiedenen Firmen sind
   zwei Einträge (`entryKey`). DB-Version 11 füllt die Listen einmalig aus vorhandenen Daten (Firmen der
@@ -482,7 +482,7 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   Notizen: Antippen hängt den Baustein als eigene Zeile an, nochmal Antippen nimmt genau diese Zeile(n)
   wieder heraus; selbst Geschriebenes bleibt. Gehört die Überschrift schon zu einer Kategorie, öffnet das
   Fenster gleich dort. Jede Änderung läuft über `changePin` (sofort gespeichert, Rückgängig möglich).
-  Bausteine kommen nur über "Listen einlesen" (Excel/JSON), Bearbeiten in der App gibt es noch nicht.
+  Bausteine kommen nur über "Listen importieren" (Excel/JSON), Bearbeiten in der App gibt es noch nicht.
   Die alte Tabelle `textBlocks` (`DEFAULT_TEXT_BLOCKS`) wird nicht mehr angezeigt, bleibt aber in
   Datenbank und Backup.
 - **Piktogramme in der Mängelliste (seit 4.41):** Stammt die Überschrift eines Mangels aus einer Kategorie
@@ -490,7 +490,7 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   Bericht). Der Mangel speichert keine Kategorie: Erkannt wird sie an der Überschrift (`categoryOfTitle`),
   ändert man die Überschrift von Hand, verschwindet das Piktogramm. Die Bausteine dafür hält
   `text-blocks.ts` bereit (`loadBlockGroups` beim Öffnen eines Projekts und des Fensters).
-- **Excel-Import (seit 4.33):** "Listen einlesen" nimmt neben der JSON-Datei auch die Excel-Vorlage
+- **Excel-Import (seit 4.33):** "Listen importieren" nimmt neben der JSON-Datei auch die Excel-Vorlage
   (Reiter Kontakte, Gewerke, Textbausteine, Veranlassung; Reiter und Spalten werden am Namen in Zeile 1
   erkannt, Reihenfolge egal, Reiter "Anleitung" und unbekannte werden übersprungen). Erst kommt eine
   Vorschau je Reiter: neu, ergänzt, vorhanden, fehlerhaft (mit Zeilennummer und Grund). Übernommen wird
@@ -567,18 +567,27 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   Alle Farben stehen oben in `style.css` bei Hell, Dunkel und Sonne. Die Darstellung "Glas" heißt jetzt
   "Hell", der gespeicherte Wert bleibt `glas`.
 - **Startseite (seit 4.46):** Oben eine feste weiße Leiste über die ganze Breite (`.home-bar`, keine
-  schwebenden Glas-Kapseln mehr); jeder anklickbare Teil (Bereich/Logo, Profil, Backup importieren,
-  Darstellung) hat einen eigenen Rahmen, Ecken 10 px. Die Menüs darunter stehen bündig (`--home-edge`).
+  schwebenden Glas-Kapseln mehr); jeder anklickbare Teil (Bereich/Logo, Profil, Sichern und
+  Importieren, Darstellung) hat einen eigenen Rahmen, Ecken 10 px. Die Menüs darunter stehen bündig (`--home-edge`).
   Unter "Projekte" eine Übersicht, was in den Projekten des gewählten Bereichs noch offen ist
-  (`renderSummary` in `home.ts`). Rechts der Status mit Symbol (Haken grün, Dreieck bei Warnung). Suche und
-  "Alle sichern" etwas kantiger. Projektkarten: oben der ganze Plan auf Weiß (`object-fit: contain`), ohne
+  (`renderSummary` in `home.ts`). Rechts der Status mit Symbol (Haken grün, Dreieck bei Warnung). Die Suche
+  ist etwas kantiger. Projektkarten: oben der ganze Plan auf Weiß (`object-fit: contain`), ohne
   Plan eine blau getönte Fläche "Noch kein Plan"; darunter Name, Adresse aus den Berichtsangaben, Datum,
   Pläne und "Punkte" (alle Wichtigkeiten), die offenen Punkte je Wichtigkeit mit Form (`.level-count`) oder
   "Keine Punkte erfasst". Fußzeile unter einer Linie: Stand der Sicherung (`backupStatus` in `backup.ts`:
   "Heute/Gestern gesichert", "Letztes Backup vor N Tagen", "Noch kein Backup"); ist eine Erinnerung fällig,
   ist das Symbol orange. Der Kartenrahmen liegt als `::after` über dem Inhalt, sonst verdeckt ihn die weiße
-  Vorschau. Am Telefon (unter 700 px) sind die Karten quer (Vorschau links, Fußzeile über die ganze Breite),
-  "Alle sichern" ist dort nur ein Symbol. Die Backup-Erinnerung zählt "neue Punkte" statt "neue Mängel".
+  Vorschau. Am Telefon (unter 700 px) sind die Karten quer (Vorschau links, Fußzeile über die ganze Breite).
+  Die Backup-Erinnerung zählt "neue Punkte" statt "neue Mängel".
+- **Sichern und Importieren (seit 4.47):** Alles an einer Stelle: Knopf "Sichern und Importieren" in der
+  Leiste der Startseite (unter 1100 px nur Symbol) öffnet das Menü `#data-menu` mit zwei Abschnitten.
+  Projekte: "Alle Projekte sichern" (Sammelbackup aller Bereiche, gesperrt ohne Projekte) und "Projekte
+  importieren" (einzelnes Backup oder Sammelbackup). Listen für alle Projekte: "Listen sichern" und "Listen
+  importieren" (Listen-Datei der App oder Excel-Vorlage). Jeder Eintrag mit getöntem Symbol und kurzer
+  Erklärung (`.data-item`). Ein einzelnes Projekt sichert man weiter über "…" auf seiner Karte. Vorher lagen
+  "Alle sichern" neben der Suche, "Backup importieren" in der Leiste und die Listen im Darstellungs-Menü;
+  das Darstellungs-Menü enthält jetzt nur noch Hell/Dunkel/Sonne. Die Listen-Datei entsteht weiter schon
+  beim Öffnen des Menüs (iPad gibt sie nur direkt nach dem Antippen weiter), jetzt beim Knopf `#data-btn`.
 - **Daneben tippen schließt:** Bei allen Fenstern mit abgedunkeltem Hintergrund wirkt ein Tipp auf die
   dunkle Fläche wie der Schließen-Knopf (`outside-tap.ts`), nur wenn der Finger auch dort aufgesetzt hat.
   Ausnahmen: Während der Bericht entsteht, bleibt das Fenster offen. Im Projektfenster wird bei

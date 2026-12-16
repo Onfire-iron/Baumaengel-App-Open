@@ -611,20 +611,56 @@ select:focus-visible {
   white-space: nowrap;
 }
 
-/* iPad hochkant: Platz für den Profilnamen, "Backup importieren" bleibt als Symbol */
+/* iPad hochkant: Platz für den Profilnamen, "Sichern und Importieren" bleibt als Symbol */
 @media (max-width: 1100px) {
-  #import-btn .label,
+  #data-btn .label,
   .app-name,
   .app-title .sep {
     display: none;
   }
 }
 
-#home-menu {
+#home-menu,
+#data-menu {
   position: absolute;
   z-index: 5;
   top: calc(76px + env(safe-area-inset-top));
   right: var(--home-edge);
+}
+
+/* Sichern und Importieren: Einträge mit getöntem Symbol und kurzer Erklärung */
+#data-menu {
+  width: min(380px, calc(100vw - 2 * var(--home-edge)));
+}
+
+.data-item {
+  min-height: 62px;
+  padding: 8px 12px 8px 8px;
+}
+
+.data-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.data-title {
+  font-weight: 600;
+}
+
+.data-hint {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+
+.data-note {
+  margin: 8px 12px 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--paper-line);
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .home-content {
@@ -725,7 +761,7 @@ select:focus-visible {
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 4.4 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.4a2 2 0 0 0-3.4 0ZM12 9.5v4.5M12 17.5h.01'/%3E%3C/svg%3E");
 }
 
-/* Über der Projektliste: Suche und "Alle sichern" in einer Reihe */
+/* Über der Projektliste: die Suche */
 #home-tools {
   display: flex;
   align-items: center;
@@ -736,12 +772,6 @@ select:focus-visible {
 #project-search {
   flex: 1;
   min-width: 0;
-}
-
-/* Suche und "Alle sichern" auf der Startseite etwas kantiger, passend zur Leiste */
-#backup-all-btn {
-  min-height: 52px;
-  border-radius: 10px;
 }
 
 /* Suchfelder: über der Projektliste und in der Mängelliste */
@@ -758,7 +788,6 @@ select:focus-visible {
 }
 
 [data-theme='sonne'] .search-field,
-[data-theme='sonne'] #backup-all-btn,
 [data-theme='sonne'] #project-search {
   border: 2px solid var(--border);
 }
@@ -3568,11 +3597,6 @@ textarea.in {
   .project-backup .i {
     width: 18px;
     height: 18px;
-  }
-
-  /* "Alle sichern" nur als Symbol, damit das Suchfeld Platz hat */
-  #backup-all-btn .label {
-    display: none;
   }
 
   .project-more {
