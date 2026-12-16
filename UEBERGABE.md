@@ -597,6 +597,13 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   ist das Symbol orange. Der Kartenrahmen liegt als `::after` über dem Inhalt, sonst verdeckt ihn die weiße
   Vorschau. Am Telefon (unter 700 px) sind die Karten quer (Vorschau links, Fußzeile über die ganze Breite).
   Die Backup-Erinnerung zählt "neue Punkte" statt "neue Mängel".
+- **Ecken (seit 4.50):** Überall etwas kantig, aber abgerundet, wie Suchleiste und Startseite. Drei Stufen
+  oben in `style.css`: `--radius` 10 px (Knöpfe, Felder, Kacheln, Listeneinträge, Chips, Meldung unten),
+  `--radius-lg` 14 px (Fenster, Seitenfenster, Menüs, schwebende Leisten auf dem Plan, Meldungen wie
+  "Sammelbackup … ist fertig" und die Backup-Erinnerung, Projektkarten), `--radius-in` 7 px (Teile in
+  einem Rahmen mit Innenabstand: Menüeinträge, Teile der Umschalter, Symbolflächen). Rund bleiben nur
+  Punkte auf dem Plan (`--shape`), Schalter und kreisrunde Symbolknöpfe. Neue Stellen nehmen eine der
+  drei Variablen statt fester Werte.
 - **Sichern und Importieren (seit 4.47):** Alles an einer Stelle: Knopf "Sichern und Importieren" in der
   Leiste der Startseite (unter 1100 px nur Symbol) öffnet das Menü `#data-menu` mit zwei Abschnitten.
   Projekte: "Alle Projekte sichern" (Sammelbackup aller Bereiche, gesperrt ohne Projekte) und "Projekte
