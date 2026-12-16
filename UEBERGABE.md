@@ -558,10 +558,27 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
 - **Heller Stil für die ganze App (seit 4.45):** Fenster, Seitenleisten und Menüs (`.glass-thick`)
   sind fest (`--glass-thick: var(--paper)`), ohne Unschärfe und Lichtkante. Nur die schwebenden Leisten
   über dem Plan (`.glass`) sind noch leicht durchscheinend. Eingabefelder, Suchfelder, Kacheln und
-  Auswahlkacheln sind weiß mit feinem Rand (`--paper-field`, `--paper-edge`). Kacheln, die ein eigenes
-  Fenster öffnen (`.block-tile`), und Schalterzeilen sind hinterlegt (`--paper-well`). Die Symbolfläche
-  in Kacheln ist blau getönt (`--tone-blue`). Alle Farben stehen oben in `style.css` bei Hell, Dunkel
-  und Sonne. Die Darstellung "Glas" heißt jetzt "Hell", der gespeicherte Wert bleibt `glas`.
+  Auswahlkacheln sind weiß mit feinem Rand (`--paper-field`, `--paper-edge`). Seit 4.46 auch alle
+  übrigen Knöpfe und Flächen, die vorher grau hinterlegt waren: weiche Knöpfe (`.btn.soft`, z. B.
+  Abbrechen, Schließen, Chips, "Erledigte ausblenden"), Segmentleisten (`.segmented`), Kacheln, die ein
+  eigenes Fenster öffnen (`.block-tile`, z. B. Textbaustein, Begehungen), und Schalterzeilen. Grau
+  (`--well`) bleibt nur für Zustände (Hover, gewählt) und Gruppen. Ein gedrückter weicher Knopf
+  (`.btn.soft.active`) ist dunkelblau. Die Symbolfläche in Kacheln ist blau getönt (`--tone-blue`).
+  Alle Farben stehen oben in `style.css` bei Hell, Dunkel und Sonne. Die Darstellung "Glas" heißt jetzt
+  "Hell", der gespeicherte Wert bleibt `glas`.
+- **Startseite (seit 4.46):** Oben eine feste weiße Leiste über die ganze Breite (`.home-bar`, keine
+  schwebenden Glas-Kapseln mehr); jeder anklickbare Teil (Bereich/Logo, Profil, Backup importieren,
+  Darstellung) hat einen eigenen Rahmen, Ecken 10 px. Die Menüs darunter stehen bündig (`--home-edge`).
+  Unter "Projekte" eine Übersicht, was in den Projekten des gewählten Bereichs noch offen ist
+  (`renderSummary` in `home.ts`). Rechts der Status mit Symbol (Haken grün, Dreieck bei Warnung). Suche und
+  "Alle sichern" etwas kantiger. Projektkarten: oben der ganze Plan auf Weiß (`object-fit: contain`), ohne
+  Plan eine blau getönte Fläche "Noch kein Plan"; darunter Name, Adresse aus den Berichtsangaben, Datum,
+  Pläne und "Punkte" (alle Wichtigkeiten), die offenen Punkte je Wichtigkeit mit Form (`.level-count`) oder
+  "Keine Punkte erfasst". Fußzeile unter einer Linie: Stand der Sicherung (`backupStatus` in `backup.ts`:
+  "Heute/Gestern gesichert", "Letztes Backup vor N Tagen", "Noch kein Backup"); ist eine Erinnerung fällig,
+  ist das Symbol orange. Der Kartenrahmen liegt als `::after` über dem Inhalt, sonst verdeckt ihn die weiße
+  Vorschau. Am Telefon (unter 700 px) sind die Karten quer (Vorschau links, Fußzeile über die ganze Breite),
+  "Alle sichern" ist dort nur ein Symbol. Die Backup-Erinnerung zählt "neue Punkte" statt "neue Mängel".
 - **Daneben tippen schließt:** Bei allen Fenstern mit abgedunkeltem Hintergrund wirkt ein Tipp auf die
   dunkle Fläche wie der Schließen-Knopf (`outside-tap.ts`), nur wenn der Finger auch dort aufgesetzt hat.
   Ausnahmen: Während der Bericht entsteht, bleibt das Fenster offen. Im Projektfenster wird bei

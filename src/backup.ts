@@ -62,7 +62,7 @@ const VERSION = 11;
 const COLLECTION_FORMAT = 'baumaengel-sammelbackup';
 const COLLECTION_VERSION = 1;
 
-const REMIND_DEFECTS = 10; // so viele neue Mängel, oder ...
+const REMIND_DEFECTS = 10; // so viele neue Punkte (alle Wichtigkeiten), oder ...
 const REMIND_DAYS = 7; // ... so viele Tage seit dem letzten Backup, dann erinnert die App
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -77,10 +77,21 @@ export function backupReminder(project: Project, now: number = Date.now()): stri
   const newDefects = (project.nextDefectNumber ?? 1) - (project.lastBackupNumber ?? 1);
   const days = Math.floor((now - last) / DAY);
   if (newDefects >= REMIND_DEFECTS) {
-    return `${newDefects} neue Mängel ${project.lastBackupAt ? 'seit dem letzten Backup' : 'und noch kein Backup'}`;
+    return `${newDefects} neue Punkte ${project.lastBackupAt ? 'seit dem letzten Backup' : 'und noch kein Backup'}`;
   }
   if (days < REMIND_DAYS) return null;
   return project.lastBackupAt ? `letztes Backup vor ${days} Tagen` : `seit ${days} Tagen kein Backup`;
+}
+
+// Stand der Sicherung für die Fußzeile der Projektkarte: immer ein Text, due = Erinnerung fällig
+export function backupStatus(project: Project, now: number = Date.now()): { text: string; due: boolean } {
+  const reminder = backupReminder(project, now);
+  if (reminder) return { text: reminder[0].toUpperCase() + reminder.slice(1), due: true };
+  if (!project.lastBackupAt) return { text: 'Noch kein Backup', due: false };
+  const days = Math.floor((now - project.lastBackupAt) / DAY);
+  if (days === 0) return { text: 'Heute gesichert', due: false };
+  if (days === 1) return { text: 'Gestern gesichert', due: false };
+  return { text: `Letztes Backup vor ${days} Tagen`, due: false };
 }
 
 // level 0 = nicht komprimieren: PDFs und JPEGs werden dadurch kaum kleiner, aber es dauert

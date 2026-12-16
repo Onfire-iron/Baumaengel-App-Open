@@ -294,3 +294,34 @@ describe('Alte und fremde Dateien', () => {
     store.db.close();
   });
 });
+
+describe('Stand der Sicherung auf der Projektkarte (backupStatus)', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = Date.UTC(2026, 11, 16, 12);
+  const project = (fields: Record<string, number | undefined>) => ({
+    id: 1,
+    uid: 'p',
+    name: 'Test',
+    createdAt: now - 30 * DAY,
+    updatedAt: now - 30 * DAY,
+    nextDefectNumber: 1,
+    ...fields,
+  });
+
+  it('nennt den Tag der letzten Sicherung, solange nichts fällig ist', async () => {
+    const { backup } = await freshApp();
+    expect(backup.backupStatus(project({}), now)).toEqual({ text: 'Noch kein Backup', due: false });
+    const saved = { lastBackupAt: now - 2 * 60 * 60 * 1000, updatedAt: now - 3 * 60 * 60 * 1000 };
+    expect(backup.backupStatus(project(saved), now)).toEqual({ text: 'Heute gesichert', due: false });
+    expect(backup.backupStatus(project({ lastBackupAt: now - 1.5 * DAY }), now)).toEqual({ text: 'Gestern gesichert', due: false });
+    expect(backup.backupStatus(project({ lastBackupAt: now - 26 * DAY }), now)).toEqual({ text: 'Letztes Backup vor 26 Tagen', due: false });
+  });
+
+  it('übernimmt eine fällige Erinnerung mit großem Anfangsbuchstaben', async () => {
+    const { backup } = await freshApp();
+    const old = { lastBackupAt: now - 26 * DAY, lastBackupNumber: 1, updatedAt: now - DAY };
+    expect(backup.backupStatus(project(old), now)).toEqual({ text: 'Letztes Backup vor 26 Tagen', due: true });
+    const many = { ...old, lastBackupAt: now - DAY, updatedAt: now, nextDefectNumber: 13 };
+    expect(backup.backupStatus(project(many), now)).toEqual({ text: '12 neue Punkte seit dem letzten Backup', due: true });
+  });
+});

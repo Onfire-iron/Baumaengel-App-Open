@@ -31,7 +31,11 @@
     <div id="home-view">
       <main class="home-content">
         <div class="home-head">
-          <h2 class="home-title">Projekte</h2>
+          <div class="home-head-main">
+            <h2 class="home-title">Projekte</h2>
+            <!-- Was in den Projekten dieses Bereichs noch offen ist, siehe renderSummary in home.ts -->
+            <div id="home-summary" hidden></div>
+          </div>
           <p id="app-info"></p>
         </div>
         <div id="backup-ready" class="glass" hidden>
@@ -52,15 +56,16 @@
         </div>
         <button id="backup-all-btn" class="btn soft" aria-label="Alle Projekte sichern">
           <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M8 11H5v9h14v-9h-3" /></svg>
-          Alle sichern
+          <span class="label">Alle sichern</span>
         </button>
         </div>
         <div id="project-list"></div>
       </main>
 
-      <!-- Schwebende Leiste, die Projekte laufen darunter durch -->
-      <header class="float-bar home-bar">
-        <h1 class="app-title cap glass">
+      <!-- Feste weiße Leiste über die ganze Breite, die Projekte laufen darunter durch.
+           Jeder anklickbare Teil hat einen eigenen Rahmen. -->
+      <header class="home-bar">
+        <h1 class="app-title">
           <!-- Bereich wählen: zeigt das Logo des gewählten Büros, siehe divisions.ts -->
           <button id="division-btn" class="division-pick" aria-haspopup="true" aria-expanded="false">
             <img id="division-logo" class="app-logo" src="/logo-glas.png" alt="" />
@@ -72,7 +77,7 @@
           <span class="sep"></span>
           <span class="app-name">Baumängel</span>
         </h1>
-        <div class="cap glass home-actions">
+        <div class="home-actions">
           <button id="profile-btn" class="btn" aria-label="Profil wählen">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.500 20a7.500 7.500 0 0 1 15 0" /></svg>
             <span id="profile-label" class="label">Profil wählen</span>

@@ -3,7 +3,7 @@
 // =============================================================
 
 import * as store from './db.ts';
-import { backupReminder, exportAllProjects, exportProject, importBackup } from './backup.ts';
+import { backupStatus, exportAllProjects, exportProject, importBackup } from './backup.ts';
 import type { BackupContents, ImportResult } from './backup.ts';
 import { IMPORTANCE, IMPORTANCE_PLURAL, IMPORTANCE_TEXT } from './defects.ts';
 import { DIVISIONS, NO_DIVISION, activeDivision, assetUrl, divisionName, findDivision, setActiveDivision } from './divisions.ts';
@@ -34,6 +34,7 @@ const appInfo = document.getElementById('app-info') as HTMLElement;
 const homeTools = document.getElementById('home-tools') as HTMLElement;
 const searchInput = document.getElementById('project-search-input') as HTMLInputElement;
 const searchClear = document.getElementById('project-search-clear') as HTMLButtonElement;
+const homeSummary = document.getElementById('home-summary') as HTMLElement;
 const divisionBtn = document.getElementById('division-btn') as HTMLButtonElement;
 const divisionLogo = document.getElementById('division-logo') as HTMLImageElement;
 const divisionNone = document.getElementById('division-none') as HTMLElement;
@@ -156,6 +157,7 @@ export async function renderHome(): Promise<void> {
   showDivision();
   homeTools.hidden = projects.length === 0; // "Alle sichern" auch, wenn dieser Bereich leer ist
   searchInput.disabled = cards.length === 0;
+  renderSummary(cards.map((card) => card.stats));
 
   if (cards.length === 0) {
     const empty = document.createElement('div');
@@ -181,6 +183,31 @@ export async function renderHome(): Promise<void> {
     fillThumbs(cards);
   }
   renderAppInfo();
+}
+
+// ---------- Übersicht unter dem Titel: was in den Projekten des Bereichs noch offen ist ----------
+
+function renderSummary(allStats: ProjectStats[]) {
+  homeSummary.hidden = allStats.length === 0;
+  if (homeSummary.hidden) return;
+  const open = Object.fromEntries(IMPORTANCE.map((level) => [level, 0])) as ProjectStats['open'];
+  for (const stats of allStats) for (const level of IMPORTANCE) open[level] += stats.open[level];
+
+  const label = document.createElement('span');
+  label.className = 'summary-label';
+  const counts = IMPORTANCE.filter((level) => open[level] > 0).map((level) => levelCount(level, open[level]));
+  label.textContent = counts.length ? 'Offen:' : 'Nichts mehr offen';
+  homeSummary.replaceChildren(label, ...counts);
+}
+
+// Form und Anzahl einer Wichtigkeit, z. B. "● 3 Mängel"
+function levelCount(level: (typeof IMPORTANCE)[number], count: number) {
+  const item = document.createElement('span');
+  item.className = `level-count ${level}`;
+  const symbol = document.createElement('span');
+  symbol.className = 'sw';
+  item.append(symbol, `${count} ${(count === 1 ? IMPORTANCE_TEXT : IMPORTANCE_PLURAL)[level]}`);
+  return item;
 }
 
 // ---------- Suche ----------
@@ -233,9 +260,10 @@ async function createCard(project: Project, settings?: ReportSettings) {
   open.href = `#/projekt/${project.id}`;
 
   const thumb = document.createElement('span');
-  thumb.className = 'project-thumb';
+  thumb.className = plan ? 'project-thumb' : 'project-thumb empty';
   thumb.innerHTML =
-    '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h7M11 4v10M15 20v-8h5" /></svg>';
+    '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h7M11 4v10M15 20v-8h5" /></svg>' +
+    (plan ? '' : '<span>Noch kein Plan</span>');
 
   const text = document.createElement('span');
   text.className = 'project-text';
@@ -249,22 +277,35 @@ async function createCard(project: Project, settings?: ReportSettings) {
   details.textContent =
     `${new Date(project.updatedAt).toLocaleDateString('de-DE')} · ` +
     `${planCount} ${planCount === 1 ? 'Plan' : 'Pläne'} · ` +
-    `${defectCount} ${defectCount === 1 ? 'Mangel' : 'Mängel'}`;
-  text.append(name, details);
-  if (defectCount > 0) text.append(createLevelBar(stats), createLevelCounts(stats));
-
-  const reminder = backupReminder(project);
-  if (reminder) {
-    const hint = document.createElement('span');
-    hint.className = 'project-reminder';
-    hint.textContent = `Backup empfohlen: ${reminder}`;
-    text.appendChild(hint);
+    `${defectCount} ${defectCount === 1 ? 'Punkt' : 'Punkte'}`; // alle Wichtigkeiten zusammen
+  text.append(name);
+  if (settings?.address) {
+    const address = document.createElement('span');
+    address.className = 'project-address';
+    address.innerHTML =
+      '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.500-5.600-6.500-11a6.500 6.500 0 0 1 13 0c0 5.400-6.500 11-6.500 11ZM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z" /></svg>';
+    const line = document.createElement('span');
+    line.textContent = settings.address;
+    address.appendChild(line);
+    text.appendChild(address);
   }
+  text.append(details, createLevelCounts(stats));
 
-  open.append(thumb, text);
+  // Fußzeile: Stand der Sicherung, orange wenn ein Backup empfohlen ist
+  const backup = backupStatus(project);
+  const footer = document.createElement('span');
+  footer.className = backup.due ? 'project-backup due' : 'project-backup';
+  footer.innerHTML =
+    '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 13v6h14v-6" /></svg>';
+  const footerText = document.createElement('span');
+  footerText.textContent = backup.text;
+  footer.appendChild(footerText);
+  if (backup.due) footer.title = 'Backup empfohlen'; // das orange Symbol zeigt es, der Text bleibt kurz
+
+  open.append(thumb, text, footer);
 
   const more = document.createElement('div');
-  more.className = 'project-more glass';
+  more.className = 'project-more';
   const moreBtn = document.createElement('button');
   moreBtn.className = 'btn icon';
   moreBtn.setAttribute('aria-label', `Aktionen für ${project.name}`);
@@ -289,41 +330,23 @@ async function createCard(project: Project, settings?: ReportSettings) {
   card.append(open, more, menu);
   const parties = PARTIES.map(({ key }) => settings?.[key]);
   const searchText = normalize([project.name, settings?.name, settings?.address, ...parties].filter(Boolean).join(' '));
-  return { element: card, plan, thumb, searchText };
+  return { element: card, plan, thumb, searchText, stats };
 }
 
-function createLevelBar({ open, doneCount }: ProjectStats) {
-  const bar = document.createElement('span');
-  bar.className = 'level-bar';
-  bar.setAttribute('aria-hidden', 'true');
-  for (const level of IMPORTANCE) {
-    if (open[level] > 0) bar.appendChild(barPart(level, open[level]));
-  }
-  if (doneCount > 0) bar.appendChild(barPart('done', doneCount));
-  return bar;
-}
-
-function barPart(className: string, count: number) {
-  const part = document.createElement('span');
-  part.className = className;
-  part.style.flex = String(count);
-  return part;
-}
-
-function createLevelCounts({ open, doneCount }: ProjectStats) {
+function createLevelCounts({ open, doneCount, defectCount }: ProjectStats) {
   const counts = document.createElement('span');
   counts.className = 'level-counts';
+  if (defectCount === 0) {
+    counts.classList.add('none');
+    counts.textContent = 'Keine Punkte erfasst';
+    return counts;
+  }
   for (const level of IMPORTANCE) {
-    if (open[level] === 0) continue;
-    const count = document.createElement('span');
-    count.className = level;
-    const symbol = document.createElement('span');
-    symbol.className = 'sw';
-    count.append(symbol, `${open[level]} ${(open[level] === 1 ? IMPORTANCE_TEXT : IMPORTANCE_PLURAL)[level]}`);
-    counts.appendChild(count);
+    if (open[level] > 0) counts.appendChild(levelCount(level, open[level]));
   }
   if (doneCount > 0) {
     const done = document.createElement('span');
+    done.className = 'level-count done';
     done.textContent = `${doneCount} erledigt`;
     counts.appendChild(done);
   }
