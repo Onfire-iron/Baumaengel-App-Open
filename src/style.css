@@ -4150,3 +4150,25 @@ textarea.in {
   content: '✓';
   margin-right: 6px;
 }
+
+/* Firma im Textbaustein-Fenster: ein Knopf über die ganze Breite, öffnet das Auswahlfenster */
+.block-company {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  font-size: 15px;
+  text-align: left;
+}
+
+.block-company-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.block-company-name.empty {
+  color: var(--muted);
+  font-weight: 400;
+}

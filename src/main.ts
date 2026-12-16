@@ -1386,14 +1386,17 @@ for (const input of [titleInput, captureTitle, notesInput]) input.addEventListen
 function openBlocksForSelected() {
   const pin = getSelectedPin();
   if (!pin) return;
-  openTextBlocks({ title: pin.title, notes: pin.notes }, (change) => {
+  openTextBlocks({ title: pin.title, notes: pin.notes, trade: pin.trade, company: pin.company }, (change) => {
     if (!pins.includes(pin)) return; // inzwischen gelöscht
     endMerge();
     if (change.title !== undefined) changePin(pin, 'Überschrift', () => (pin.title = change.title!));
     if (change.notes !== undefined) changePin(pin, 'Notizen', () => (pin.notes = change.notes!));
+    if (change.trade !== undefined) changePin(pin, 'Gewerk', () => (pin.trade = change.trade!));
+    if (change.company !== undefined) changePin(pin, 'Firma', () => (pin.company = change.company!));
     if (selectedId === pin.id) {
       titleInput.value = captureTitle.value = pin.title;
       notesInput.value = pin.notes;
+      showListFields(pin);
     }
     renderList();
   }).catch((err) => {

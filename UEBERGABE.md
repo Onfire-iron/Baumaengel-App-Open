@@ -69,7 +69,7 @@ Einstellungen in `vitest.config.ts`, Tests in `tests/`:
 | `master-merge.test.ts` | Stammdaten anlegen und zusammenführen (`addMaster`, `mergeMaster`) |
 | `list-import.test.ts` | Excel lesen (beide Speicherarten) und den Import mit allen Zeilen-Zuständen |
 | `uids.test.ts` | Neue uids für jeden Eintrag, Änderungszeiten (was zählt als Änderung, was nicht), uid nur einmal |
-| `text-blocks.test.ts` | Textbausteine nach Kategorie, Notiz-Zeilen ein/aus (auch mehrzeilig), Piktogramme |
+| `text-blocks.test.ts` | Textbausteine nach Kategorie, Notiz-Zeilen ein/aus (auch mehrzeilig), Piktogramme, Gewerk zur Kategorie (`tradeForCategory`) |
 | `history.test.ts` | Rückgängig/Wiederholen, Zusammenfassen beim Tippen, Grenze von 50 Schritten |
 | `control-fields.test.ts` | Aufzählungen erkennen, Vorgabe der Veranlassung |
 | `htaccess.test.ts` | Zugriffssperre (Prüfung von IP und Pfad, Einsetzen an der Marke), Content-Security-Policy |
@@ -295,8 +295,8 @@ src/
   maps.ts             Projektadresse als Google-Maps-Link (Menüs und Deckblatt des Berichts)
   divisions.ts        Bereiche (Büros) mit Logos, gewählter Bereich
   native.ts           nur in der Android-App: Kamera mit Galerie-Album, Speichern in Documents, Links
-  text-blocks.ts      Fenster "Textbaustein": Kategorien mit Piktogramm, Überschrift und Notizen setzen
-  text-block-rules.ts Textbausteine: nach Kategorie ordnen, Notiz-Zeilen ein/aus, Piktogramme
+  text-blocks.ts      Fenster "Textbaustein": Kategorien mit Piktogramm, Überschrift, Gewerk, Firma und Notizen setzen
+  text-block-rules.ts Textbausteine: nach Kategorie ordnen, Notiz-Zeilen ein/aus, Piktogramme, Gewerk zur Kategorie
   choice-dialog.ts    Auswahlfenster für Gewerk, Firma, Person: Suche, Ergänzen, Ändern, Löschen
   party-fields.ts     Eingabefelder der Beteiligten mit "Aus der Liste" (Projekt- und Berichtsfenster)
   master-entries.ts   Stammdaten: Aufbau der Einträge, Vorgaben, feste Kennungen
@@ -490,6 +490,19 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   Bausteine kommen nur über "Listen importieren" (Excel/JSON), Bearbeiten in der App gibt es noch nicht.
   Die alte Tabelle `textBlocks` (`DEFAULT_TEXT_BLOCKS`) wird nicht mehr angezeigt, bleibt aber in
   Datenbank und Backup.
+- **Gewerk im Textbaustein-Fenster (seit 4.49):** Unter der Überschrift steht der Abschnitt "Gewerk" mit
+  allen Gewerken aus der Liste als Chips (Antippen wählt, nochmal Antippen leert). Beim Antippen einer
+  Kategorie wird das passende Gewerk vorgewählt (`tradeForCategory` in `text-block-rules.ts`, abgestimmt
+  mit dem Nutzer am 16.12.2026): Kabel → Elektro, Rohr → Sanitär / Heizung, Trockenbau → Trockenbau,
+  Brandschutzklappe → Lüftung; Tür bewusst ohne Vorwahl. Vorgewählt wird nur ein Gewerk, das in der
+  Gewerke-Liste steht. Ein selbst gewähltes Gewerk bleibt stehen; ersetzt wird nur ein leeres oder eines,
+  das zu einer anderen Kategorie gehört (Kategorie gewechselt). Der Hinweis "ist vorgewählt" erscheint nur,
+  wenn die App das Gewerk gerade gesetzt hat. Gilt für Schnellerfassung und Bearbeitungsfenster.
+- **Firma im Textbaustein-Fenster (seit 4.49):** Unter dem Gewerk steht "Firma, die den Mangel beseitigt"
+  (Wunsch des Chefs: die gewählte Firma ist die, die den Mangel beheben soll). Es ist dasselbe Feld wie
+  "Firma" im Bearbeitungsfenster (`pin.company`). Weil die Firmenliste lang werden kann, gibt es keine Chips,
+  sondern einen Knopf, der das Auswahlfenster (`choice-dialog.ts`, liegt mit z-index 11 darüber) öffnet:
+  Suche, neue Firma hinzufügen, "Keine Firma". Escape und Tippen daneben schließen nur das Auswahlfenster.
 - **Piktogramme in der Mängelliste (seit 4.41):** Stammt die Überschrift eines Mangels aus einer Kategorie
   mit eigenem Piktogramm (`pictogram` in `text-block-rules.ts`), steht es rechts im Eintrag (nicht im
   Bericht). Der Mangel speichert keine Kategorie: Erkannt wird sie an der Überschrift (`categoryOfTitle`),

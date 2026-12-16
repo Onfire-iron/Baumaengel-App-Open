@@ -97,3 +97,26 @@ export function pictogram(category: string): string | undefined {
 export function categoryIcon(category: string): string {
   return pictogram(category) ?? GENERIC_ICON;
 }
+
+// ---------- Gewerk zur Kategorie ----------
+
+// Vorgeschlagenes Gewerk je Kategorie (abgestimmt am 16.12.2026). "Tür" hat bewusst keins:
+// dort wählt man das Gewerk selbst.
+const CATEGORY_TRADES: Record<string, string> = {
+  [nameKey('Kabel')]: 'Elektro',
+  [nameKey('Rohr')]: 'Sanitär / Heizung',
+  [nameKey('Trockenbau')]: 'Trockenbau',
+  [nameKey('Brandschutzklappe')]: 'Lüftung',
+};
+
+// Gewerk nach der Wahl einer Kategorie. Vorgeschlagen wird nur, was es in der Gewerke-Liste gibt
+// (in deren Schreibweise). Ein selbst gewähltes Gewerk bleibt stehen; ersetzt wird nur ein leeres
+// oder eines, das zu einer anderen Kategorie gehört (die Kategorie wurde gewechselt).
+export function tradeForCategory(category: string, current: string, trades: readonly string[]): string {
+  const wanted = CATEGORY_TRADES[nameKey(category)];
+  const match = wanted ? trades.find((trade) => nameKey(trade) === nameKey(wanted)) : undefined;
+  if (!match) return current;
+  if (!current.trim()) return match;
+  const fromCategories = Object.values(CATEGORY_TRADES).map(nameKey);
+  return fromCategories.includes(nameKey(current)) ? match : current;
+}

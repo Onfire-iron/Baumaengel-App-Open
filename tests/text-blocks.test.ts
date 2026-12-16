@@ -1,6 +1,15 @@
 // Textbausteine: Kategorien bilden, Notizen ein- und austragen, Piktogramme (text-block-rules.ts)
 import { describe, expect, it } from 'vitest';
-import { GENERIC_ICON, categoryIcon, categoryOfTitle, groupBlocks, hasNote, pictogram, toggleNote } from '../src/text-block-rules.ts';
+import {
+  GENERIC_ICON,
+  categoryIcon,
+  categoryOfTitle,
+  groupBlocks,
+  hasNote,
+  pictogram,
+  toggleNote,
+  tradeForCategory,
+} from '../src/text-block-rules.ts';
 import type { MasterEntry } from '../src/types.ts';
 
 let n = 0;
@@ -78,5 +87,32 @@ describe('categoryIcon', () => {
   it('für die Mängelliste nur die eigenen Piktogramme, kein allgemeines Zeichen', () => {
     expect(pictogram('Kabelabschottung')).toBe(categoryIcon('Kabel'));
     expect(pictogram('Fenster')).toBeUndefined();
+  });
+});
+
+describe('tradeForCategory (Gewerk zur Kategorie)', () => {
+  const TRADES = ['Rohbau', 'Trockenbau', 'Sanitär / Heizung', 'Lüftung', 'Elektro'];
+
+  it('wählt bei leerem Gewerk das passende vor', () => {
+    expect(tradeForCategory('Kabel', '', TRADES)).toBe('Elektro');
+    expect(tradeForCategory('Rohr', '', TRADES)).toBe('Sanitär / Heizung');
+    expect(tradeForCategory('Trockenbau', '', TRADES)).toBe('Trockenbau');
+    expect(tradeForCategory('Brandschutzklappe', '', TRADES)).toBe('Lüftung');
+    expect(tradeForCategory('kabel ', '', TRADES)).toBe('Elektro'); // Schreibweise der Kategorie egal
+  });
+
+  it('wählt bei Tür nichts vor und lässt ein vorhandenes Gewerk stehen', () => {
+    expect(tradeForCategory('Tür', '', TRADES)).toBe('');
+    expect(tradeForCategory('Tür', 'Elektro', TRADES)).toBe('Elektro');
+  });
+
+  it('lässt ein selbst gewähltes Gewerk stehen, ersetzt aber das einer anderen Kategorie', () => {
+    expect(tradeForCategory('Kabel', 'Rohbau', TRADES)).toBe('Rohbau');
+    expect(tradeForCategory('Rohr', 'Elektro', TRADES)).toBe('Sanitär / Heizung'); // von Kabel zu Rohr gewechselt
+  });
+
+  it('schlägt nur vor, was in der Gewerke-Liste steht, in deren Schreibweise', () => {
+    expect(tradeForCategory('Kabel', '', ['Rohbau'])).toBe('');
+    expect(tradeForCategory('Kabel', '', ['ELEKTRO'])).toBe('ELEKTRO');
   });
 });

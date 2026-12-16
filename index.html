@@ -515,6 +515,17 @@
         <div id="text-blocks-detail" class="blocks-detail" hidden>
           <h3 class="blocks-section">Überschrift</h3>
           <div id="text-blocks-titles" class="block-chips"></div>
+          <!-- Passendes Gewerk ist nach der Wahl der Kategorie vorgewählt (tradeForCategory), änderbar.
+               Gleich unter der Überschrift, damit es ohne Scrollen zu sehen ist. -->
+          <h3 class="blocks-section">Gewerk</h3>
+          <div id="text-blocks-trades" class="block-chips"></div>
+          <!-- Die Firma, die den Mangel beseitigen soll. Öffnet das Auswahlfenster (mit Suche und
+               Hinzufügen), weil die Firmenliste lang werden kann. -->
+          <h3 class="blocks-section">Firma, die den Mangel beseitigt</h3>
+          <button id="text-blocks-company" type="button" class="btn soft block-company">
+            <span id="text-blocks-company-name" class="block-company-name"></span>
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
           <h3 class="blocks-section">Notizen</h3>
           <div id="text-blocks-notes" class="block-chips"></div>
         </div>
