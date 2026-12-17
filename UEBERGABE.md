@@ -48,8 +48,9 @@ Node-Version, die TypeScript selbst ausführen kann (ab 22.18). Getestet ist Nod
 | `npm run test:watch` | Wie `npm test`, wiederholt die Tests bei jeder Änderung. |
 | `npm run preview` | Zeigt den fertigen Build lokal an. |
 | `npm run wlan` | Baut und startet HTTPS auf Port 4173 fürs iPad im selben WLAN. |
-| `npm run deploy` | Prüft, testet, baut und lädt die App per SFTP auf den Webspace, siehe unten. |
-| `npm run cloudflare` | Build-Befehl für Cloudflare Pages: prüft, testet, baut (ohne `.htaccess`), siehe unten. |
+| `npm run deploy` | Prüft, testet, baut und lädt die App zu Cloudflare Pages hoch (nur ohne offene Änderungen), siehe unten. |
+| `npm run cloudflare` | Nur der Bau-Teil davon: prüft, testet, baut (ohne `.htaccess`). |
+| `npm run deploy:sftp` | Prüft, testet, baut und lädt per SFTP auf einen Webhoster mit Apache, siehe unten. |
 | `npm run android` | Prüft, testet und baut die Android-App als Debug-APK (zum Ausprobieren), siehe "Android-App". |
 | `npm run android:release` | Wie oben, aber signiert zum Verteilen, fragt das Passwort ab, siehe "Release-Signierung". |
 
@@ -87,30 +88,32 @@ lädt `db.ts` danach frisch, sodass die Umstellungen laufen. `xlsx.ts` baut klei
 
 ## Veröffentlichen (Cloudflare Pages)
 
-Alternativ zum Webhoster (unten) lässt sich die App über Cloudflare Pages ausliefern. Cloudflare baut dann
-bei jedem `git push` auf `main` aus dem verbundenen GitHub-Repo und stellt das Ergebnis sofort live.
+Die App lässt sich über Cloudflare Pages ausliefern. Hochgeladen wird direkt vom eigenen Rechner
+(Direkt-Upload mit `wrangler`); eine Verbindung zwischen Cloudflare und GitHub ist nicht nötig.
 
-**Build-Einstellungen** (im Pages-Projekt):
+**Einmalig einrichten** (Anmeldedaten nie in Dateien):
 
-- Produktionszweig: `main`, Framework: keins
-- Build-Befehl: `npm run cloudflare` (Typprüfung, Tests, Build; schlägt ein Test fehl, bleibt die alte
-  Version live). Danach wird `dist/.htaccess` gelöscht, die gilt nur für Apache.
-- Ausgabeordner: `dist`
-- Node-Version kommt aus `.node-version`. Cloudflare installiert die Pakete selbst (`npm ci`).
+1. `npx wrangler login` im Projektordner – öffnet den Browser zum Anmelden bei Cloudflare. wrangler merkt
+   sich die Anmeldung auf diesem Rechner (nicht im Projekt).
+2. `npx wrangler pages project create baumaengel --production-branch main` legt das Pages-Projekt an.
+   Anderer Name: in `.deploy.local` `CF_PAGES_PROJECT=<name>` setzen.
+3. `npm run deploy` – der erste Upload. Danach läuft die App unter `https://<projekt>.pages.dev` (ist der
+   Name vergeben, nennt Cloudflare eine andere Adresse).
+4. Eigene Domain im Dashboard unter Workers & Pages → Projekt → "Benutzerdefinierte Domains" eintragen.
+   Liegt sie im selben Cloudflare-Konto, legt Cloudflare den DNS-Eintrag selbst an.
+
+**Updates:** `npm run deploy` (`scripts/deploy-cloudflare.ts`). Es bricht ab, solange es nicht committete
+Änderungen gibt, damit online immer genau ein Git-Stand liegt. Dann `npm run cloudflare` (Typprüfung,
+Tests, Build; danach wird `dist/.htaccess` gelöscht, die gilt nur für Apache) und Upload von `dist/` mit
+`--branch main` (ohne das entstünde nur eine Vorschau). Cloudflare zeigt bei jeder Version den Commit an.
+Die Geräte übernehmen die neue Version beim nächsten Öffnen von selbst.
+
+- `wrangler` ist als Entwicklungs-Paket in `package.json`. Das Installationsskript seines Pakets `workerd`
+  (lokale Cloudflare-Laufzeit) blockiert npm; das ist in Ordnung, fürs Hochladen wird es nicht gebraucht.
 - `public/_headers` setzt die Sicherheits-Header (dieselbe Content-Security-Policy wie `.htaccess`, das
   prüft `tests/htaccess.test.ts`) und das dauerhafte Zwischenspeichern von `assets/`. `index.html`, `sw.js`
   und das Manifest behalten den Standard von Cloudflare (bei jedem Laden nachfragen), sonst kämen Updates
   nicht an.
-
-**Einmalig einrichten** (im Cloudflare-Dashboard):
-
-1. Workers & Pages → Anwendung erstellen → Pages → mit Git verbinden → GitHub. Der Cloudflare-App auf
-   GitHub nur Zugriff auf das eine Repo geben.
-2. Projekt anlegen mit den Build-Einstellungen oben. Der erste Build läuft gleich los; die App ist danach
-   unter `<projekt>.pages.dev` erreichbar.
-3. Eigene Domain im Projekt unter "Benutzerdefinierte Domains" eintragen. Liegt sie im selben
-   Cloudflare-Konto, legt Cloudflare den DNS-Eintrag selbst an. Warten, bis das Zertifikat aktiv ist.
-4. Empfohlen: Vorschau-Builds für andere Zweige abschalten (Einstellungen → Builds).
 
 **Zugriff:** Ohne weitere Einstellung ist die App für jeden mit der Adresse erreichbar, auch unter
 `<projekt>.pages.dev`. Schützen lässt sie sich mit Cloudflare Access (z. B. Code per E-Mail oder Anmeldung
@@ -150,7 +153,7 @@ der Server liefert nur die App aus. Gebaut wird lokal, `.node-version` nennt die
   ALLOW_IPS=<öffentliche IP des Büros>, mehrere mit Leerzeichen, auch Netze wie 203.0.113.0/24
   HTPASSWD_FILE=<absoluter Pfad der Passwortdatei auf dem Server>
   ```
-  `npm run deploy` ersetzt die Zeile `# @ZUGRIFF@` in `public/.htaccess` durch den Block aus
+  `npm run deploy:sftp` ersetzt die Zeile `# @ZUGRIFF@` in `public/.htaccess` durch den Block aus
   `scripts/access-block.ts`. Fehlen beide Angaben, wird ohne Sperre hochgeladen (mit Warnung), fehlt eine,
   bricht der Deploy ab. Der Block steht absichtlich nicht in `<IfModule>`: Lieber ein Serverfehler als
   eine unbemerkt offene Website.
@@ -175,16 +178,16 @@ der Server liefert nur die App aus. Gebaut wird lokal, `.node-version` nennt die
    SFTP_DIR=<Ordner der Subdomain, in dem index.html liegen soll>
    ```
    Das Passwort kommt dort nicht hinein.
-2. `npm run deploy` – prüft, baut und lädt hoch (`scripts/deploy-sftp.ts`). `sftp` fragt im Terminal nach
+2. `npm run deploy:sftp` – prüft, baut und lädt hoch (`scripts/deploy-sftp.ts`). `sftp` fragt im Terminal nach
    dem Passwort, beim allerersten Mal außerdem, ob dem Server vertraut werden soll (`yes`).
 
 Wer das Passwort nicht jedes Mal eingeben will, hinterlegt beim Hoster für den SFTP-Benutzer einen
 SSH-Schlüssel (`ssh-keygen -t ed25519`, dann den Inhalt von `~/.ssh/id_ed25519.pub` eintragen).
 
-**Updates:** `npm run deploy`. Die Geräte übernehmen die neue Version beim nächsten Öffnen von selbst.
+**Updates:** `npm run deploy:sftp`. Die Geräte übernehmen die neue Version beim nächsten Öffnen von selbst.
 Hochgeladen wird erst alles andere, zum Schluss `index.html` und der Service Worker. So verweist eine
 neue Version nie auf Dateien, die noch fehlen. Alte Dateien in `assets/` bleiben liegen und stören nicht;
-wer aufräumen will, löscht den Ordner `assets/` per SFTP und ruft danach `npm run deploy` auf.
+wer aufräumen will, löscht den Ordner `assets/` per SFTP und ruft danach `npm run deploy:sftp` auf.
 
 Ohne Terminal geht es auch mit einem SFTP-Programm wie FileZilla: den **Inhalt** von `dist/` in den
 Ordner der Subdomain ziehen, auch die versteckte Datei `.htaccess`.
@@ -307,7 +310,9 @@ scripts/
   make-cert.ts          Zertifikate für den WLAN-Test
   android-icons.sh      App-Symbol und Startbild der Android-App
   android-release.sh    signierte Release-APK bauen (npm run android:release)
-  deploy-sftp.ts        lädt dist/ per SFTP hoch (npm run deploy), setzt dabei die Zugriffssperre ein
+  deploy-cloudflare.ts  lädt dist/ zu Cloudflare Pages hoch (npm run deploy)
+  cloudflare-deploy-plan.ts  Projektname und wrangler-Aufruf dazu (getestet)
+  deploy-sftp.ts        lädt dist/ per SFTP hoch (npm run deploy:sftp), setzt dabei die Zugriffssperre ein
   access-block.ts       baut die Zugriffssperre (IP frei, sonst Passwort) aus .deploy.local
 public/               Logo, Icons, .htaccess (Apache), _headers (Cloudflare); public/pdfjs wird erzeugt und ist nicht in Git
 src/

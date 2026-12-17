@@ -13,7 +13,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "deploy": "npm run typecheck && npm test && npm run build && node scripts/deploy-sftp.ts",
+    "deploy": "node scripts/deploy-cloudflare.ts",
+    "deploy:sftp": "npm run typecheck && npm test && npm run build && node scripts/deploy-sftp.ts",
     "cloudflare": "npm run typecheck && npm test && npm run build && node -e \"require('fs').rmSync('dist/.htaccess', { force: true })\"",
     "android": "npm run typecheck && npm test && npm run build -- --mode android && cap sync android && cd android && ./gradlew assembleDebug",
     "android:release": "npm run typecheck && npm test && npm run build -- --mode android && cap sync android && bash scripts/android-release.sh"
@@ -28,7 +29,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.3.5",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.175.0"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
