@@ -4342,6 +4342,7 @@ textarea.in {
   min-height: 0;
   margin: 6px -4px 0;
   padding: 0 4px;
+  overflow-x: hidden; /* alles hier bricht um; ein halber Pixel Rundung soll keinen Querschieber geben */
   overflow-y: auto;
   touch-action: pan-y;
 }
