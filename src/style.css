@@ -4270,7 +4270,7 @@ textarea.in {
 #text-blocks-dialog .dialog-box {
   display: flex;
   flex-direction: column;
-  width: min(620px, 100%);
+  width: min(680px, 100%);
   max-height: min(680px, 100%);
 }
 
@@ -4388,7 +4388,7 @@ textarea.in {
 
 .blocks-section-row .btn.link {
   min-height: 36px;
-  margin: 6px -8px 0 0;
+  margin: 6px -4px 0 0; /* nicht weiter als das Polster von .blocks-detail, sonst gibt es einen Querschieber */
 }
 
 /* Im Bearbeiten: Antippen löscht, darum rot umrandet mit ✕ */
