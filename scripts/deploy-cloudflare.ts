@@ -8,14 +8,19 @@
 // Der Name des Pages-Projekts ist "baumaengel", ein anderer lässt sich in .deploy.local setzen:
 //   CF_PAGES_PROJECT=anderer-name
 // Neue Versionen kommen auf den Geräten beim nächsten Öffnen an.
+//
+// Bricht der Upload ab (wackelige Verbindung, "Failed to upload files … fetch failed / ECONNRESET"),
+// versucht es das Skript bis zu viermal. Cloudflare fragt vorher, welche Dateien fehlen; schon
+// hochgeladene werden übersprungen, jeder Versuch kommt also weiter (seit 4.54).
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { projectFromConfig, wranglerArgs } from './cloudflare-deploy-plan.ts';
 
-function run(command: string, args: string[]): void {
-  const result = spawnSync(command, args, { stdio: 'inherit' });
-  if (result.status !== 0) process.exit(result.status ?? 1);
+const UPLOAD_TRIES = 4;
+
+function run(command: string, args: string[]): number {
+  return spawnSync(command, args, { stdio: 'inherit' }).status ?? 1;
 }
 
 function git(...args: string[]): string {
@@ -23,13 +28,25 @@ function git(...args: string[]): string {
 }
 
 const project = projectFromConfig(existsSync('.deploy.local') ? readFileSync('.deploy.local', 'utf8') : null);
-if (git('status', '--porcelain')) {
-  console.error('Es gibt Änderungen, die nicht committet sind. Erst committen, dann hochladen:');
-  console.error('So liegt online immer genau ein Stand aus Git.');
+const dirty = git('status', '--porcelain');
+if (dirty) {
+  console.error('Es gibt Änderungen, die nicht committet sind. Erst committen, dann hochladen,');
+  console.error('so liegt online immer genau ein Stand aus Git:');
+  console.error(dirty);
   process.exit(1);
 }
-run('npm', ['run', 'cloudflare']);
+const built = run('npm', ['run', 'cloudflare']);
+if (built !== 0) process.exit(built);
 const commit = git('rev-parse', 'HEAD');
 const message = git('log', '-1', '--format=%s');
-console.log(`\nLade "${message}" zu Cloudflare Pages (Projekt ${project}) …`);
-run('npx', wranglerArgs(project, commit, message));
+for (let attempt = 1; ; attempt++) {
+  console.log(`\nLade "${message}" zu Cloudflare Pages (Projekt ${project}), Versuch ${attempt} von ${UPLOAD_TRIES} …`);
+  if (run('npx', wranglerArgs(project, commit, message)) === 0) break;
+  if (attempt === UPLOAD_TRIES) {
+    console.error('\nDer Upload ist mehrmals abgebrochen. Meist ist die Verbindung schuld (WLAN, Router).');
+    console.error('Später nochmal "npm run deploy" oder ein anderes Netz (Kabel, Handy-Hotspot) versuchen.');
+    process.exit(1);
+  }
+  console.log('Upload abgebrochen. In 10 Sekunden neuer Versuch, schon hochgeladene Dateien werden übersprungen.');
+  await new Promise((resolve) => setTimeout(resolve, 10_000));
+}

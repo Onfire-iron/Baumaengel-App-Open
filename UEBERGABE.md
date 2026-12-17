@@ -108,6 +108,13 @@ Tests, Build; danach wird `dist/.htaccess` gelöscht, die gilt nur für Apache) 
 `--branch main` (ohne das entstünde nur eine Vorschau). Cloudflare zeigt bei jeder Version den Commit an.
 Die Geräte übernehmen die neue Version beim nächsten Öffnen von selbst.
 
+- **Abbrüche beim Upload** ("Failed to upload files", im Protokoll unter `~/.config/.wrangler/logs/`
+  `fetch failed` / `ECONNRESET`): Meist ist eine wackelige Verbindung schuld (WLAN, Router).
+  `npm run deploy` versucht es bis zu viermal mit 10 Sekunden Pause. Schon hochgeladene Dateien
+  überspringt Cloudflare, jeder Versuch kommt also weiter. Hilft das nicht: später erneut oder in einem
+  anderen Netz (Kabel, Handy-Hotspot).
+- wrangler legt im Projekt den Ordner `.wrangler/` an; er steht in `.gitignore`, sonst hielte
+  `npm run deploy` den Stand für nicht committet.
 - `wrangler` ist als Entwicklungs-Paket in `package.json`. Das Installationsskript seines Pakets `workerd`
   (lokale Cloudflare-Laufzeit) blockiert npm; das ist in Ordnung, fürs Hochladen wird es nicht gebraucht.
 - `public/_headers` setzt die Sicherheits-Header (dieselbe Content-Security-Policy wie `.htaccess`, das
