@@ -2887,19 +2887,45 @@ textarea.in {
   display: none;
 }
 
+/* Firma und Funktion: breit in einer Zeile mit Punkt dazwischen, schmal untereinander */
+.participant-details span {
+  color: inherit;
+  font-size: inherit;
+}
+
+.participant-org:not(:empty) + .participant-role:not(:empty)::before {
+  content: ' · ';
+}
+
+@media (max-width: 560px) {
+  .participant-details {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .participant-org:not(:empty) + .participant-role:not(:empty)::before {
+    content: none;
+  }
+}
+
 .participant-row .btn.icon {
   color: var(--muted);
   box-shadow: none;
   background: none;
 }
 
-/* Zeile im Ändern: zwei Felder nebeneinander (schmal untereinander) */
+/* Zeile im Ändern: Name und Firma nebeneinander, die Funktion darunter über die ganze Breite
+   (schmal alle drei untereinander) */
 .participant-fields {
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   gap: 8px;
   min-width: 0;
+}
+
+.participant-fields .participant-role-field {
+  grid-column: 1 / -1;
 }
 
 .participant-row.editing .participant-done {

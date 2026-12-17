@@ -66,7 +66,7 @@ async function buildProject(store: Awaited<ReturnType<typeof freshStore>>) {
     inspectedAreas: '• 01.11.2026: EG, OG – Decke offen',
     coverPhoto: bytes(9, 9, 9),
     logo: null,
-    inspections: [{ date: '2026-11-01', participants: [{ name: 'Max Muster', org: 'Musterbau GmbH' }] }],
+    inspections: [{ date: '2026-11-01', participants: [{ name: 'Max Muster', org: 'Musterbau GmbH', role: 'Bauleitung' }] }],
   });
   await store.addMaster('trade', 'Gerüstbau');
   return projectId;
@@ -133,7 +133,7 @@ describe('Backup sichern und einlesen', () => {
       inspectedPlanIds: [plans[1].id], // auf die neue id umgesetzt
       inspectedAreas: '• 01.11.2026: EG, OG – Decke offen',
       logo: null,
-      inspections: [{ date: '2026-11-01', participants: [{ name: 'Max Muster', org: 'Musterbau GmbH' }] }],
+      inspections: [{ date: '2026-11-01', participants: [{ name: 'Max Muster', org: 'Musterbau GmbH', role: 'Bauleitung' }] }],
     });
     expect(asArray(settings?.coverPhoto)).toEqual([9, 9, 9]);
     expect((await store.listMaster('trade')).some((t) => t.name === 'Gerüstbau')).toBe(true);

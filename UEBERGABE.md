@@ -500,7 +500,7 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   im Backup ab Version 6. Die Projektnummer steht nicht auf "Projektangaben", sondern auf dem
   Deckblatt unter der Adresse ("Projektnummer: …") und in der Kopfzeile direkt unter der Adresse
   (ohne Bezeichnung). Dafür gibt es `INFO_PAGE_PARTIES`.
-- **Begehungen:** Wer an welchem Tag dabei war (Name, Amt/Büro/Firma). Liegen als Liste in
+- **Begehungen:** Wer an welchem Tag dabei war (Name, Amt/Büro/Firma, seit 4.62 freiwillig Funktion). Liegen als Liste in
   `reportSettings.inspections`, nach Datum sortiert (keine neue DB-Version nötig), im Backup ab Version 7.
   Fenster über das "…"-Menü im Projekt ("Begehungen") und über "Bericht erstellen". Nichts davon ist
   Pflicht, eine Begehung entsteht nur über "Neue Begehung". Die übernimmt das heutige Datum und die
@@ -511,10 +511,17 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   Teilnehmer und Namen. In der Begehung jeder Teilnehmer als Zeile mit Kürzel (Farbe hängt am Namen),
   Name und Firma. "Teilnehmer hinzufügen" öffnet die Personenauswahl (`choice-dialog.ts`, mit Suche und
   neuer Person samt Firma und Funktion); wer schon eingetragen ist, kommt nicht doppelt. Stift oder
-  Antippen der Zeile macht daraus zwei Felder (Name, Firma) mit Vorschlägen aus den Begehungen aller
-  Projekte; zu einem bekannten Namen wird die Firma ergänzt. Bleiben beide leer, fällt die Zeile weg.
+  Antippen der Zeile macht daraus Felder (Name, Firma, darunter Funktion) mit Vorschlägen aus der
+  Personenliste und den Begehungen aller Projekte; zu einem bekannten Namen werden Firma und Funktion
+  ergänzt. Bleiben Name und Firma leer, fällt die Zeile weg.
+  Funktion (seit 4.62): Feld `role` am Teilnehmer, fehlt, wenn leer (ältere Daten und Backups bleiben
+  gültig, `readInspections` liest es mit). Kommt beim Auswählen aus der Personenliste mit; in der Zeile
+  steht breit "Firma · Funktion", am Telefon (bis 560 px) untereinander. Hat die Person in der Liste noch
+  keine Funktion, bekommt sie bei "Fertig" die aus der Begehung (`rememberPeople`); eine vorhandene wird
+  nicht überschrieben.
   Im Bericht folgt nach "Projektangaben" die Seite "Teilnehmer der Begehungen", je Begehung eine
-  Tabelle, älteste zuerst. Tabellen werden nur zerteilt, wenn sie länger als eine Seite sind.
+  Tabelle, älteste zuerst. Tabellen werden nur zerteilt, wenn sie länger als eine Seite sind. Die
+  Funktion steht klein und grau unter dem Namen, die Tabelle bleibt zweispaltig.
   (Die Termine standen in 4.21 kurz auch in der Kopfzeile, das wurde in 4.23 wieder entfernt.)
 - **Suche auf der Startseite** durchsucht Projektname sowie Projektname, Adresse, Beteiligte und Projektnummer aus `reportSettings`.
 - **Backup-Erinnerung im Projekt** liegt oben links wie Mängelliste und Schnellerfassung. Solange eines
@@ -545,7 +552,7 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   zwei Einträge (`entryKey`). DB-Version 11 füllt die Listen einmalig aus vorhandenen Daten (Firmen der
   Mängel, Teilnehmer der Begehungen). Die Kachel "Firma" im Bearbeitungsfenster öffnet das Auswahlfenster
   (`choice-dialog.ts`, gemeinsam mit Gewerk). In den Begehungen hat jede Teilnehmerzeile einen Knopf
-  "Aus der Liste wählen" (Name und Firma auf einmal); neue Teilnehmer kommen bei "Fertig" automatisch in
+  "Aus der Liste wählen" (Name, Firma und seit 4.62 Funktion auf einmal); neue Teilnehmer kommen bei "Fertig" automatisch in
   die Personenliste (`rememberPeople`). Mängel und Begehungen speichern die Namen weiter als Text, eine
   Änderung in der Liste ändert also keine alten Berichte. Die Beteiligten (Projekt/Bericht) bleiben
   freie Textfelder, haben aber seit 4.32 "Aus der Liste" (Umschalter Firmen/Personen im Auswahlfenster;

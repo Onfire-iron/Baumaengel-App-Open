@@ -779,12 +779,15 @@ function drawControlTable(r: ReportContext, settings: Partial<ReportSettings>, p
 // =============================================================
 
 // Je Begehung eine Tabelle: Kopf "Teilnehmer am …" und "Amt / Büro / Firma",
-// darunter Name und Firma. Älteste Begehung zuerst. Eine Tabelle wird nur zerteilt, wenn sie länger als
+// darunter Name und Firma. Eine Funktion (seit 4.62) steht klein und grau unter dem Namen, die Tabelle
+// bleibt so zweispaltig. Älteste Begehung zuerst. Eine Tabelle wird nur zerteilt, wenn sie länger als
 // eine Seite ist, und wiederholt dann auf der nächsten ihren Kopf. Ohne Begehungen keine Seite.
 function drawInspections(r: ReportContext, inspections: Inspection[]) {
   if (!inspections.length) return;
   const SIZE = 11;
   const LINE = 14;
+  const ROLE_SIZE = 9.5;
+  const ROLE_LINE = 12;
   const HEAD_H = 22;
   const PAD = 4; // über und unter jeder Zeile
   const ORG_X = MARGIN + CONTENT_W * 0.48;
@@ -799,12 +802,16 @@ function drawInspections(r: ReportContext, inspections: Inspection[]) {
 
   for (const inspection of inspections) {
     const rows = inspection.participants.length
-      ? inspection.participants.map(({ name, org }) => {
+      ? inspection.participants.map(({ name, org, role = '' }) => {
           const nameLines = wrapText(r, name, r.regular, SIZE, nameWidth).filter(Boolean);
+          const roleLines = wrapText(r, role, r.regular, ROLE_SIZE, nameWidth).filter(Boolean);
           const orgLines = wrapText(r, org, r.regular, SIZE, orgWidth).filter(Boolean);
-          return { nameLines, orgLines, height: Math.max(nameLines.length, orgLines.length, 1) * LINE + PAD * 2 };
+          // Ohne Name rückt die Funktion nach oben in die erste Zeile
+          const nameHeight = nameLines.length * LINE + roleLines.length * ROLE_LINE;
+          const height = Math.max(nameHeight, orgLines.length * LINE, LINE) + PAD * 2;
+          return { nameLines, roleLines, orgLines, height };
         })
-      : [{ nameLines: ['keine Teilnehmer eingetragen'], orgLines: [], height: LINE + PAD * 2, empty: true }];
+      : [{ nameLines: ['keine Teilnehmer eingetragen'], roleLines: [], orgLines: [], height: LINE + PAD * 2, empty: true }];
 
     // Passt die Tabelle nicht mehr ganz auf die Seite, aber auf eine neue, kommt sie ganz auf die
     // nächste. Nur längere Tabellen werden zerteilt, dann bleiben wenigstens Kopf und erste Zeile zusammen.
@@ -846,6 +853,11 @@ function drawInspections(r: ReportContext, inspections: Inspection[]) {
       let lineY = y - PAD - SIZE + 1;
       const color = 'empty' in row ? COLOR.muted : COLOR.text;
       row.nameLines.forEach((line, i) => drawText(r, page, line, MARGIN + 8, lineY - i * LINE, { size: SIZE, color }));
+      // Funktion: Grundlinie eine kleinere Zeile unter dem Namen
+      const roleTop = lineY - row.nameLines.length * LINE + (row.nameLines.length ? LINE - ROLE_LINE : 0);
+      row.roleLines.forEach((line, i) =>
+        drawText(r, page, line, MARGIN + 8, roleTop - i * ROLE_LINE, { size: ROLE_SIZE, color: COLOR.muted })
+      );
       row.orgLines.forEach((line, i) => drawText(r, page, line, ORG_X, lineY - i * LINE, { size: SIZE }));
       y -= row.height;
     }

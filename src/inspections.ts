@@ -14,10 +14,15 @@ export function sortInspections(list: Inspection[]): Inspection[] {
   return list.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-// Teilnehmer ohne Name und Firma zählen nicht
+// Teilnehmer ohne Name und Firma zählen nicht. Eine leere Funktion fällt weg, damit ältere
+// Begehungen und Backups ohne das Feld gleich aussehen.
 export function cleanParticipants(participants: Participant[]): Participant[] {
   return participants
-    .map(({ name, org }) => ({ name: name.trim(), org: org.trim() }))
+    .map(({ name, org, role }) => {
+      const participant: Participant = { name: name.trim(), org: org.trim() };
+      if (role?.trim()) participant.role = role.trim();
+      return participant;
+    })
     .filter(({ name, org }) => name || org);
 }
 
@@ -31,9 +36,10 @@ export function readInspections(value: unknown): Inspection[] {
     list.push({
       date: entry.date,
       participants: cleanParticipants(
-        participants.map((p: { name?: unknown; org?: unknown } | null) => ({
+        participants.map((p: { name?: unknown; org?: unknown; role?: unknown } | null) => ({
           name: String(p?.name ?? ''),
           org: String(p?.org ?? ''),
+          role: String(p?.role ?? ''),
         }))
       ),
     });

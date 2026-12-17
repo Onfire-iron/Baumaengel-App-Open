@@ -125,6 +125,7 @@ export interface MasterEntry {
 export interface Participant {
   name: string;
   org: string; // Amt, Büro oder Firma
+  role?: string; // Funktion, z. B. "Bauleitung" (seit 4.62, fehlt, wenn leer)
 }
 
 export interface Inspection {

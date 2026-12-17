@@ -8,10 +8,11 @@
 // Teilnehmer der letzten Begehung. "Neue Begehung" legt immer eine neue an (bis 4.56 öffnete es die von
 // heute, falls es eine gab: Wer ältere Begehungen nachtrug, überschrieb so die vorige).
 // Aufbau (seit 4.59): Liste mit Datumskachel je Begehung; in der Begehung jeder Teilnehmer als Zeile
-// mit Kürzel, Name und Firma. "Teilnehmer hinzufügen" öffnet die Personenauswahl (choice-dialog.ts,
-// mit Suche und neuer Person samt Firma). Der Stift macht aus der Zeile zwei Felder zum Ändern; dort
-// schlägt die App beim Tippen Namen und Firmen aus allen Begehungen vor und ergänzt zu einem bekannten
-// Namen die Firma.
+// mit Kürzel, Name und darunter "Firma · Funktion". "Teilnehmer hinzufügen" öffnet die Personenauswahl
+// (choice-dialog.ts, mit Suche und neuer Person samt Firma und Funktion). Der Stift macht aus der Zeile
+// drei Felder zum Ändern; dort schlägt die App beim Tippen Namen, Firmen und Funktionen aus der
+// Personenliste und allen Begehungen vor und ergänzt zu einem bekannten Namen Firma und Funktion.
+// Die Funktion (seit 4.62) ist freiwillig und steht im Bericht klein unter dem Namen.
 
 import { openChoiceDialog } from './choice-dialog.ts';
 import * as store from './db.ts';
@@ -35,6 +36,7 @@ const participantList = document.getElementById('participant-list') as HTMLEleme
 const participantCount = document.getElementById('participant-count') as HTMLElement;
 const nameSuggestions = document.getElementById('participant-names') as HTMLDataListElement;
 const orgSuggestions = document.getElementById('participant-orgs') as HTMLDataListElement;
+const roleSuggestions = document.getElementById('participant-roles') as HTMLDataListElement;
 
 let current: {
   project: Project;
@@ -43,8 +45,10 @@ let current: {
   onClose: (inspections: Inspection[]) => void;
 } | null = null;
 
-// Name -> Amt/Büro/Firma, aus allen Projekten. Gilt der Name mehrfach, zählt die jüngste Begehung.
+// Name -> Amt/Büro/Firma und Name -> Funktion, aus allen Projekten. Gilt der Name mehrfach, zählt die
+// jüngste Begehung.
 let knownOrgs = new Map<string, string>();
+let knownRoles = new Map<string, string>();
 
 // Feste Symbole (kein Text von außen)
 const PEOPLE_ICON =
@@ -75,20 +79,31 @@ async function loadSuggestions() {
   const all = [...(await store.getAllReportSettings()).values()].flatMap((s) => s.inspections ?? []);
   const [persons, companies] = await Promise.all([store.listMaster('person'), store.companyNames()]);
   knownOrgs = new Map();
+  knownRoles = new Map();
   for (const person of persons) {
     const org = person.companyUid ? companies.get(person.companyUid) : '';
     if (org) knownOrgs.set(person.name, org);
+    if (person.role) knownRoles.set(person.name, person.role);
   }
   for (const inspection of sortInspections(all)) {
-    for (const { name, org } of inspection.participants) if (name && org) knownOrgs.set(name, org);
+    for (const { name, org, role } of inspection.participants) {
+      if (name && org) knownOrgs.set(name, org);
+      if (name && role) knownRoles.set(name, role);
+    }
   }
   for (const person of persons) if (!knownOrgs.has(person.name)) knownOrgs.set(person.name, '');
   const orgs = new Set([
     ...companies.values(),
     ...all.flatMap((inspection) => inspection.participants.map((p) => p.org)).filter(Boolean),
   ]);
+  const roles = new Set([
+    ...persons.map((person) => person.role ?? ''),
+    ...all.flatMap((inspection) => inspection.participants.map((p) => p.role ?? '')),
+  ]);
+  roles.delete('');
   nameSuggestions.replaceChildren(...[...knownOrgs.keys()].sort(byName).map((name) => option(name)));
   orgSuggestions.replaceChildren(...[...orgs].sort(byName).map((org) => option(org)));
+  roleSuggestions.replaceChildren(...[...roles].sort(byName).map((role) => option(role)));
 }
 
 function option(value: string) {
@@ -174,12 +189,13 @@ function newInspection() {
   const { inspections } = current!;
   const today = todayIso();
   // Die Teilnehmer der letzten Begehung, dazu ganz oben der Name des gewählten Profils (wer die App
-  // gerade bedient), falls er noch fehlt. Seine Firma kommt aus der Personenliste. Wieder entfernbar.
+  // gerade bedient), falls er noch fehlt. Firma und Funktion kommen aus der Personenliste. Wieder entfernbar.
   const last = inspections.at(-1);
   const profile = activeProfileName();
   const participants: Participant[] = last ? last.participants.map((p) => ({ ...p })) : [];
   if (profile && !participants.some((p) => nameKey(p.name) === nameKey(profile))) {
-    participants.unshift({ name: profile, org: knownOrgs.get(profile) ?? '' });
+    const role = knownRoles.get(profile);
+    participants.unshift({ name: profile, org: knownOrgs.get(profile) ?? '', ...(role ? { role } : {}) });
   }
   const inspection: Inspection = { date: today, participants };
   inspections.push(inspection);
@@ -247,14 +263,22 @@ function participantRow(inspection: Inspection, participant: Participant) {
   avatar.className = `participant-avatar ${toneOf(participant)}`;
   avatar.setAttribute('aria-hidden', 'true');
   avatar.textContent = initials(participant);
-  // Name und Firma: Antippen ändert, wie der Stift
+  // Name, darunter Firma und Funktion: Antippen ändert, wie der Stift
   const text = document.createElement('button');
   text.className = 'participant-text';
   const name = document.createElement('strong');
   name.textContent = participant.name || participant.org;
+  // Breit "Firma · Funktion" in einer Zeile, am Telefon zwei Zeilen (style.css)
   const org = document.createElement('span');
+  org.className = 'participant-org';
   org.textContent = participant.name ? participant.org : '';
-  text.append(name, org);
+  const role = document.createElement('span');
+  role.className = 'participant-role';
+  role.textContent = participant.role ?? '';
+  const details = document.createElement('span');
+  details.className = 'participant-details';
+  details.append(org, role);
+  text.append(name, details);
   const edit = iconButton(PENCIL_ICON, `${participant.name || participant.org} ändern`, 'participant-edit');
   const remove = iconButton(REMOVE_ICON, `${participant.name || participant.org} entfernen`, 'participant-remove');
   const startEdit = () => renderParticipants(inspection.participants.indexOf(participant));
@@ -278,27 +302,38 @@ function iconButton(icon: string, label: string, className: string) {
   return btn;
 }
 
-// Zeile zum Ändern: Name und Firma als Felder, dazu "Aus der Liste" und "Fertig" (Haken).
+// Zeile zum Ändern: Name, Firma und Funktion als Felder, dazu "Aus der Liste" und "Fertig" (Haken).
 // Gespeichert wird bei jedem Tastendruck, der Haken zeigt die Zeile wieder normal.
 function participantForm(inspection: Inspection, participant: Participant) {
   const row = document.createElement('div');
   row.className = 'participant-row editing';
   const name = field(participant.name, 'participant-names', 'Name');
   const org = field(participant.org, 'participant-orgs', 'Amt / Büro / Firma');
+  const role = field(participant.role ?? '', 'participant-roles', 'Funktion (freiwillig)');
+  role.classList.add('participant-role-field');
+  const setRole = (value: string) => {
+    role.value = value;
+    if (value) participant.role = value;
+    else delete participant.role;
+  };
   name.addEventListener('input', () => {
     participant.name = name.value;
     save();
   });
-  // Bekannter Name (ausgewählt oder fertig getippt): Firma ergänzen, wenn sie noch fehlt
+  // Bekannter Name (ausgewählt oder fertig getippt): Firma und Funktion ergänzen, wenn sie noch fehlen
   name.addEventListener('change', () => {
-    const known = knownOrgs.get(name.value.trim());
-    if (known && !org.value.trim()) {
-      org.value = participant.org = known;
-      save();
-    }
+    const knownOrg = knownOrgs.get(name.value.trim());
+    const knownRole = knownRoles.get(name.value.trim());
+    if (knownOrg && !org.value.trim()) org.value = participant.org = knownOrg;
+    if (knownRole && !role.value.trim()) setRole(knownRole);
+    save();
   });
   org.addEventListener('input', () => {
     participant.org = org.value;
+    save();
+  });
+  role.addEventListener('input', () => {
+    setRole(role.value);
     save();
   });
   const pick = iconButton(PICK_ICON, 'Person aus der Liste wählen', 'participant-pick');
@@ -307,6 +342,7 @@ function participantForm(inspection: Inspection, participant: Participant) {
       if (current?.editing !== inspection) return;
       name.value = participant.name = picked.name;
       if (picked.company || !picked.name) org.value = participant.org = picked.company;
+      if (picked.role || !picked.name) setRole(picked.role);
       save();
     }).catch(showListError);
   });
@@ -320,14 +356,14 @@ function participantForm(inspection: Inspection, participant: Participant) {
     renderParticipants();
   };
   done.addEventListener('click', finish);
-  for (const input of [name, org]) {
+  for (const input of [name, org, role]) {
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') finish();
     });
   }
   const fields = document.createElement('div');
   fields.className = 'participant-fields';
-  fields.append(name, org);
+  fields.append(name, org, role);
   row.append(fields, pick, done);
   queueMicrotask(() => (participant.name ? org : name).focus());
   return row;
@@ -364,7 +400,7 @@ function addParticipant() {
       setStatus(`${picked.name} ist schon eingetragen.`);
       return;
     }
-    inspection.participants.push({ name: picked.name, org: picked.company });
+    inspection.participants.push({ name: picked.name, org: picked.company, ...(picked.role ? { role: picked.role } : {}) });
     save();
     renderParticipants();
   }).catch(showListError);
@@ -372,21 +408,29 @@ function addParticipant() {
 
 // Neue Teilnehmer kommen in die Personenliste, damit sie beim nächsten Mal zur Auswahl stehen.
 // Gibt es den Namen schon ohne Firma, bekommt er die Firma dazu, statt doppelt angelegt zu werden.
+// Ebenso bekommt eine Person ohne Funktion die aus der Begehung; eine vorhandene bleibt unverändert.
 async function rememberPeople(participants: Participant[]) {
   const [persons, companies] = await Promise.all([store.listMaster('person'), store.companyNames()]);
   let added = 0;
-  for (const { name, org } of participants) {
+  for (const { name, org, role = '' } of participants) {
     if (!name.trim()) continue;
     const sameName = persons.filter((p) => nameKey(p.name) === nameKey(name));
     const companyOf = (uid?: string) => nameKey(uid ? (companies.get(uid) ?? '') : '');
-    if (sameName.some((p) => companyOf(p.companyUid) === nameKey(org))) continue;
+    const known = sameName.find((p) => companyOf(p.companyUid) === nameKey(org));
+    if (known) {
+      if (role && !known.role) await store.updateMaster(known.uid, { role });
+      continue;
+    }
     const withoutCompany = sameName.find((p) => !p.companyUid);
     if (withoutCompany && org.trim()) {
       const company = await store.addMaster('company', org.trim());
-      await store.updateMaster(withoutCompany.uid, { companyUid: company.uid });
+      await store.updateMaster(withoutCompany.uid, {
+        companyUid: company.uid,
+        ...(role && !withoutCompany.role ? { role } : {}),
+      });
       continue;
     }
-    persons.push(await store.addPerson(name.trim(), org));
+    persons.push(await store.addPerson(name.trim(), org, role));
     added++;
   }
   if (added) setStatus(`${added === 1 ? 'Eine neue Person' : `${added} neue Personen`} in die Liste übernommen.`);
