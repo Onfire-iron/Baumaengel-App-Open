@@ -49,6 +49,7 @@ Node-Version, die TypeScript selbst ausführen kann (ab 22.18). Getestet ist Nod
 | `npm run preview` | Zeigt den fertigen Build lokal an. |
 | `npm run wlan` | Baut und startet HTTPS auf Port 4173 fürs iPad im selben WLAN. |
 | `npm run deploy` | Prüft, testet, baut und lädt die App per SFTP auf den Webspace, siehe unten. |
+| `npm run cloudflare` | Build-Befehl für Cloudflare Pages: prüft, testet, baut (ohne `.htaccess`), siehe unten. |
 | `npm run android` | Prüft, testet und baut die Android-App als Debug-APK (zum Ausprobieren), siehe "Android-App". |
 | `npm run android:release` | Wie oben, aber signiert zum Verteilen, fragt das Passwort ab, siehe "Release-Signierung". |
 
@@ -83,6 +84,42 @@ lädt `db.ts` danach frisch, sodass die Umstellungen laufen. `xlsx.ts` baut klei
 - Module, die beim Laden Fenster aus `index.html` suchen (z. B. `list-import.ts`), lassen sich nicht
   direkt testen. Darum steckt die Logik in eigenen Modulen ohne Fenster (z. B. `list-import-plan.ts`).
 - Oberfläche und PDF-Bericht sind nicht abgedeckt, die werden weiter im Browser geprüft.
+
+## Veröffentlichen (Cloudflare Pages)
+
+Alternativ zum Webhoster (unten) lässt sich die App über Cloudflare Pages ausliefern. Cloudflare baut dann
+bei jedem `git push` auf `main` aus dem verbundenen GitHub-Repo und stellt das Ergebnis sofort live.
+
+**Build-Einstellungen** (im Pages-Projekt):
+
+- Produktionszweig: `main`, Framework: keins
+- Build-Befehl: `npm run cloudflare` (Typprüfung, Tests, Build; schlägt ein Test fehl, bleibt die alte
+  Version live). Danach wird `dist/.htaccess` gelöscht, die gilt nur für Apache.
+- Ausgabeordner: `dist`
+- Node-Version kommt aus `.node-version`. Cloudflare installiert die Pakete selbst (`npm ci`).
+- `public/_headers` setzt die Sicherheits-Header (dieselbe Content-Security-Policy wie `.htaccess`, das
+  prüft `tests/htaccess.test.ts`) und das dauerhafte Zwischenspeichern von `assets/`. `index.html`, `sw.js`
+  und das Manifest behalten den Standard von Cloudflare (bei jedem Laden nachfragen), sonst kämen Updates
+  nicht an.
+
+**Einmalig einrichten** (im Cloudflare-Dashboard):
+
+1. Workers & Pages → Anwendung erstellen → Pages → mit Git verbinden → GitHub. Der Cloudflare-App auf
+   GitHub nur Zugriff auf das eine Repo geben.
+2. Projekt anlegen mit den Build-Einstellungen oben. Der erste Build läuft gleich los; die App ist danach
+   unter `<projekt>.pages.dev` erreichbar.
+3. Eigene Domain im Projekt unter "Benutzerdefinierte Domains" eintragen. Liegt sie im selben
+   Cloudflare-Konto, legt Cloudflare den DNS-Eintrag selbst an. Warten, bis das Zertifikat aktiv ist.
+4. Empfohlen: Vorschau-Builds für andere Zweige abschalten (Einstellungen → Builds).
+
+**Zugriff:** Ohne weitere Einstellung ist die App für jeden mit der Adresse erreichbar, auch unter
+`<projekt>.pages.dev`. Schützen lässt sie sich mit Cloudflare Access (z. B. Code per E-Mail oder Anmeldung
+über Microsoft). Die Geräte sollen nur die eigene Domain benutzen.
+
+**Umzug der Geräte:** Die Daten im Browser hängen an der Adresse. Was unter einer alten Adresse liegt, ist
+unter der neuen nicht zu sehen: dort zuerst "Sichern und Importieren" → "Alle Projekte sichern" (und
+"Listen sichern"), dann unter der neuen Adresse importieren und die App neu auf den Home-Bildschirm legen.
+Die Android-App betrifft das nicht, sie bringt ihre Dateien selbst mit.
 
 ## Veröffentlichen (Webhoster mit Apache, SFTP)
 
@@ -272,7 +309,7 @@ scripts/
   android-release.sh    signierte Release-APK bauen (npm run android:release)
   deploy-sftp.ts        lädt dist/ per SFTP hoch (npm run deploy), setzt dabei die Zugriffssperre ein
   access-block.ts       baut die Zugriffssperre (IP frei, sonst Passwort) aus .deploy.local
-public/               Logo, Icons, .htaccess (Apache); public/pdfjs wird erzeugt und ist nicht in Git
+public/               Logo, Icons, .htaccess (Apache), _headers (Cloudflare); public/pdfjs wird erzeugt und ist nicht in Git
 src/
   types.ts            zentrale Typen: Project, Plan, Defect, Importance, Photo, BackupFile ...
   main.ts             Plan-Ansicht: Zoom, Finger, Punkte, Bearbeitungsfenster, Mängelliste

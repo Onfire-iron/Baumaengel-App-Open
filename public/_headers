@@ -1,0 +1,15 @@
+# Einstellungen für Cloudflare Pages (seit 4.52). Wird beim Bauen nach dist/ kopiert.
+# Gleiche Regeln wie public/.htaccess für Apache; tests/htaccess.test.ts prüft, dass die
+# Content-Security-Policy in beiden Dateien gleich ist. Ändert sich eine, muss die andere mit.
+# index.html, sw.js und das Manifest bekommen den Standard von Cloudflare (bei jedem Laden nachfragen),
+# sonst kämen Updates nicht an.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-VXh5Ny7GBO6ws4ZnXepQ3nB0xRS3ZsfJDYjwnfmBQrs='; style-src 'self'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+# Dateien in assets/ tragen eine Prüfsumme im Namen und ändern sich nie
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

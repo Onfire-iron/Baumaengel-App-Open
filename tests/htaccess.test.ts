@@ -1,6 +1,8 @@
-// .htaccess: Zugriffssperre aus .deploy.local (scripts/access-block.ts) und Sicherheits-Header
+// .htaccess: Zugriffssperre aus .deploy.local (scripts/access-block.ts) und Sicherheits-Header,
+// _headers: dieselben Header für Cloudflare Pages
 import { describe, expect, it } from 'vitest';
 import htaccess from '../public/.htaccess?raw';
+import cfHeaders from '../public/_headers?raw';
 import indexHtml from '../index.html?raw';
 import { ZUGRIFF_MARKE, accessBlock, applyAccessBlock, checkHtpasswdPath, parseIps } from '../scripts/access-block.ts';
 
@@ -58,5 +60,19 @@ describe('Content-Security-Policy', () => {
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toMatch(/https?:|\*|'unsafe-inline'|'unsafe-eval'/);
+  });
+
+  it('gilt bei Cloudflare (_headers) genauso wie bei Apache (.htaccess)', () => {
+    const lines = cfHeaders.split('\n');
+    expect(/^  Content-Security-Policy: (.+)$/m.exec(cfHeaders)?.[1]).toBe(csp);
+    // die Header gelten für alle Adressen
+    const all = lines.indexOf('/*');
+    expect(all).toBeGreaterThanOrEqual(0);
+    for (const header of ['X-Content-Type-Options: nosniff', 'X-Frame-Options: DENY', 'Referrer-Policy: same-origin']) {
+      expect(lines.slice(all + 1, all + 6)).toContain(`  ${header}`);
+    }
+    // index.html und sw.js dürfen nicht lange zwischengespeichert werden, nur assets/
+    expect(cfHeaders.match(/max-age=\d+/g)).toHaveLength(1);
+    expect(cfHeaders).toMatch(/^\/assets\/\*\n  Cache-Control: public, max-age=31536000, immutable$/m);
   });
 });
