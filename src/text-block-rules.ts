@@ -69,6 +69,12 @@ export function toggleNote(notes: string, text: string): string {
   return base ? `${base}\n${text.trim()}` : text.trim();
 }
 
+// Eigene Notiz einfügen: als neue Zeile ans Ende, steht sie schon da, bleibt alles, wie es ist
+export function addNote(notes: string, text: string): string {
+  if (!text.trim() || hasNote(notes, text)) return notes;
+  return toggleNote(notes, text);
+}
+
 // Die Kategorie, zu der die Überschrift gehört (zum direkten Öffnen beim zweiten Mal)
 export function categoryOfTitle(groups: BlockCategory[], title: string): BlockCategory | undefined {
   if (!title.trim()) return undefined;

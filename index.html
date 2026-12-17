@@ -532,8 +532,20 @@
             <span id="text-blocks-company-name" class="block-company-name"></span>
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
-          <h3 class="blocks-section">Notizen</h3>
+          <div class="blocks-section-row">
+            <h3 class="blocks-section">Notizen</h3>
+            <button id="text-blocks-notes-edit" type="button" class="btn link" aria-pressed="false">Bearbeiten</button>
+          </div>
           <div id="text-blocks-notes" class="block-chips"></div>
+          <!-- Eigene Notiz (seit 4.59): direkt in den Mangel schreiben, ohne das Bearbeitungsfenster.
+               "Als Baustein merken" legt sie zusätzlich als Notiz-Baustein dieser Kategorie an. -->
+          <div class="block-own">
+            <input id="text-blocks-own" class="in" type="text" maxlength="2000" autocomplete="off" enterkeyhint="done" placeholder="Eigene Notiz schreiben …" aria-label="Eigene Notiz" />
+            <div class="block-own-buttons">
+              <button id="text-blocks-own-add" type="button" class="btn soft" disabled>Einfügen</button>
+              <button id="text-blocks-own-save" type="button" class="btn soft" disabled>Als Baustein merken</button>
+            </div>
+          </div>
         </div>
         <div class="dialog-buttons">
           <button id="text-blocks-close" class="btn primary">Fertig</button>
@@ -878,40 +890,59 @@
     <!-- Fenster "Begehungen": Liste und, nach Antippen, eine Begehung mit ihren Teilnehmern.
          Steht hinter "Bericht erstellen", damit es von dort aus geöffnet darüber liegt. -->
     <div id="inspections-dialog" hidden>
-      <div class="dialog-box glass-thick">
+      <div class="dialog-box glass-thick" role="dialog" aria-labelledby="inspections-title">
+        <!-- Liste: neueste oben, je Begehung Datumskachel, Zahl der Teilnehmer und Namen (inspections-dialog.ts) -->
         <section id="inspections-list-view">
-          <h2>Begehungen</h2>
-          <p class="dialog-hint">
-            Wer an welchem Tag dabei war. Im Bericht bekommt jede Begehung eine eigene Tabelle.
-          </p>
-          <button id="inspection-new" class="btn primary wide">Neue Begehung</button>
+          <div class="dialog-head">
+            <span class="tile-icon tone-sage" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M9 3.500h6v3H9zM7.500 5H5v16h14V5h-2.500M9 13.500l2 2 4-4" /></svg></span>
+            <h2 id="inspections-title">Begehungen</h2>
+          </div>
+          <p class="dialog-hint">Wer an welchem Tag dabei war. Im Bericht bekommt jede Begehung eine eigene Tabelle.</p>
           <div id="inspection-list"></div>
           <p id="inspections-message" role="alert"></p>
           <div class="dialog-buttons">
             <button id="inspections-close" class="btn soft">Schließen</button>
+            <span class="spacer"></span>
+            <button id="inspection-new" class="btn primary">
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              Neue Begehung
+            </button>
           </div>
         </section>
 
+        <!-- Eine Begehung: Datum und Teilnehmer. Teilnehmer kommen über die Personenauswahl dazu
+             (choice-dialog.ts), der Stift macht aus der Zeile zwei Felder zum Ändern. -->
         <section id="inspection-edit-view" hidden>
-          <h2>Begehung</h2>
+          <div class="dialog-head">
+            <button id="inspection-back" class="btn icon" aria-label="Zurück zur Liste">
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+            </button>
+            <h2>Begehung</h2>
+          </div>
           <label class="field">
             Datum
             <input id="inspection-date" type="date" />
           </label>
           <p id="inspection-date-hint" class="dialog-hint" hidden>An diesem Tag gibt es schon eine Begehung. Für eine weitere das Datum ändern.</p>
-          <div class="participant-head" aria-hidden="true">
-            <span>Name</span>
-            <span>Amt / Büro / Firma</span>
-          </div>
+          <h3 class="participant-title">Teilnehmer <span id="participant-count" class="count-badge">0</span></h3>
           <div id="participant-list"></div>
-          <button id="participant-add" class="btn soft wide">Teilnehmer hinzufügen</button>
-          <!-- Vorschläge beim Tippen: Namen und Firmen aus allen bisherigen Begehungen -->
+          <button id="participant-add" class="btn link add-link">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            Teilnehmer hinzufügen
+          </button>
+          <!-- Vorschläge beim Ändern: Namen und Firmen aus allen bisherigen Begehungen -->
           <datalist id="participant-names"></datalist>
           <datalist id="participant-orgs"></datalist>
           <div class="dialog-buttons">
-            <button id="inspection-delete" class="btn soft danger">Begehung löschen</button>
+            <button id="inspection-delete" class="btn soft danger">
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+              Begehung löschen
+            </button>
             <span class="spacer"></span>
-            <button id="inspection-done" class="btn primary">Fertig</button>
+            <button id="inspection-done" class="btn primary">
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500" /></svg>
+              Fertig
+            </button>
           </div>
         </section>
       </div>

@@ -2637,7 +2637,6 @@ textarea.in {
 }
 
 #text-block-list,
-#inspection-list,
 #profile-list {
   margin-top: 12px;
   border-radius: var(--radius);
@@ -2701,20 +2700,30 @@ textarea.in {
   display: none;
 }
 
-/* ---------- Begehungen ---------- */
-#inspection-list:empty {
-  display: none;
+/* ---------- Begehungen (seit 4.59: Datumskacheln, Teilnehmer mit Kürzel) ---------- */
+#inspections-dialog .dialog-head .tile-icon {
+  width: 38px;
+  height: 38px;
+}
+
+#inspections-dialog .dialog-head + .dialog-hint {
+  margin-top: -6px;
+}
+
+#inspection-list {
+  margin-top: 14px;
+  border-top: 1px solid var(--paper-line);
 }
 
 .inspection-item {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 14px;
   width: 100%;
-  min-height: 56px;
-  padding: 9px 14px;
+  min-height: 72px;
+  padding: 10px 4px;
   border: 0;
-  border-radius: var(--radius);
+  border-bottom: 1px solid var(--paper-line);
   background: none;
   color: var(--text);
   font-family: inherit;
@@ -2723,16 +2732,59 @@ textarea.in {
   cursor: pointer;
 }
 
-.inspection-item + .inspection-item {
-  border-top: 1px solid var(--border);
-  border-radius: 0;
+@media (hover: hover) {
+  .inspection-item:hover {
+    background: var(--well);
+  }
 }
 
-.inspection-item strong {
+.inspection-date {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  min-height: 54px;
+  padding: 4px 0;
+  border-radius: var(--radius);
+  background: var(--tone-blue-bg);
+  color: var(--tone-blue);
+  line-height: 1.05;
+}
+
+.inspection-month {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.inspection-day {
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.inspection-year {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.inspection-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.inspection-text strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-weight: 650;
 }
 
-.inspection-item span {
+.inspection-names {
   overflow: hidden;
   color: var(--muted);
   font-size: 14px;
@@ -2740,27 +2792,136 @@ textarea.in {
   text-overflow: ellipsis;
 }
 
-.participant-head,
-.participant-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 48px 48px;
-  gap: 8px;
-  align-items: center;
-}
-
-.participant-head {
-  margin: 4px 0 6px;
-  font-size: 13px;
-  font-weight: 550;
+.inspection-arrow {
+  flex: none;
+  display: flex;
   color: var(--muted);
 }
 
+#inspection-list .list-empty,
+#participant-list .list-empty {
+  margin: 0;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--paper-line);
+  color: var(--muted);
+}
+
+/* Überschrift "Teilnehmer" mit Anzahl */
+.participant-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 4px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.count-badge {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tone-blue-bg);
+  color: var(--tone-blue);
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+}
+
 .participant-row {
-  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--paper-line);
+}
+
+.participant-avatar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  margin-right: 4px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.participant-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  min-height: 48px;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.participant-text strong,
+.participant-text span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.participant-text strong {
+  font-weight: 650;
+}
+
+.participant-text span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.participant-text span:empty {
+  display: none;
 }
 
 .participant-row .btn.icon {
-  font-size: 20px;
+  color: var(--muted);
+  box-shadow: none;
+  background: none;
+}
+
+/* Zeile im Ändern: zwei Felder nebeneinander (schmal untereinander) */
+.participant-fields {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.participant-row.editing .participant-done {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+@media (max-width: 560px) {
+  .participant-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* "Teilnehmer hinzufügen" als Textknopf mit Plus */
+.btn.link.add-link {
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0 6px;
+}
+
+#inspection-edit-view .dialog-head .btn.icon {
+  margin-left: -10px;
 }
 
 #inspection-edit-view .dialog-buttons .spacer,
@@ -3056,6 +3217,11 @@ textarea.in {
 /* ---------- Berichtsfenster: heller Stil ----------
    Beschriftung über Datum und Ersteller, Abschnitte als Zeilen mit Trennlinien,
    Symbole auf getönten Flächen. Die Farben dazu stehen oben bei der Gestaltung. */
+.tone-blue {
+  background: var(--tone-blue-bg);
+  color: var(--tone-blue);
+}
+
 .tone-sage {
   background: var(--tone-sage-bg);
   color: var(--tone-sage);
@@ -4210,6 +4376,53 @@ textarea.in {
 .block-chip.active::before {
   content: '✓';
   margin-right: 6px;
+}
+
+/* "Notizen" mit "Bearbeiten" daneben */
+.blocks-section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.blocks-section-row .btn.link {
+  min-height: 36px;
+  margin: 6px -8px 0 0;
+}
+
+/* Im Bearbeiten: Antippen löscht, darum rot umrandet mit ✕ */
+.block-chip.deletable {
+  display: block; /* lange Bausteine brechen samt ✕ um, statt über den Rand zu ragen */
+  max-width: 100%;
+  padding-top: 11px;
+  padding-bottom: 11px;
+  line-height: 1.4;
+  color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+.block-chip.deletable::after {
+  content: '✕';
+  margin-left: 8px;
+}
+
+/* Eigene Notiz unter den Bausteinen (seit 4.59) */
+.block-own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+.block-own .in {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.block-own-buttons {
+  display: flex;
+  gap: 8px;
 }
 
 /* Firma im Textbaustein-Fenster: ein Knopf über die ganze Breite, öffnet das Auswahlfenster */

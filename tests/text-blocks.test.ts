@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   GENERIC_ICON,
+  addNote,
   categoryIcon,
   categoryOfTitle,
   groupBlocks,
@@ -70,6 +71,16 @@ describe('toggleNote', () => {
     const notes = toggleNote('Vorher', text);
     expect(hasNote(notes, text)).toBe(true);
     expect(toggleNote(notes, text)).toBe('Vorher');
+  });
+});
+
+describe('addNote (eigene Notiz)', () => {
+  it('hängt an und nimmt nie heraus', () => {
+    const notes = addNote('Tür verkeilt', 'Brandschott prüfen');
+    expect(notes).toBe('Tür verkeilt\nBrandschott prüfen');
+    expect(addNote(notes, 'Brandschott prüfen')).toBe(notes); // schon da: bleibt, statt zu verschwinden
+    expect(addNote(notes, '  ')).toBe(notes);
+    expect(addNote('', 'Erste Zeile')).toBe('Erste Zeile');
   });
 });
 

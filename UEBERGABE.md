@@ -506,8 +506,13 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   Pflicht, eine Begehung entsteht nur über "Neue Begehung". Die übernimmt das heutige Datum und die
   Teilnehmer der letzten Begehung. Sie legt immer eine neue an (seit 4.57; vorher öffnete sie die von heute,
   und wer ältere Begehungen nachtrug, überschrieb damit die vorige). Gibt es am gewählten Tag schon eine,
-  steht unter dem Datum ein Hinweis. Beim Tippen gibt es
-  Vorschläge aus den Begehungen aller Projekte, zu einem bekannten Namen wird die Firma ergänzt.
+  steht unter dem Datum ein Hinweis.
+  Aufbau seit 4.59: Liste mit Datumskachel (Monat, Tag, Jahr nur, wenn nicht das laufende), Zahl der
+  Teilnehmer und Namen. In der Begehung jeder Teilnehmer als Zeile mit Kürzel (Farbe hängt am Namen),
+  Name und Firma. "Teilnehmer hinzufügen" öffnet die Personenauswahl (`choice-dialog.ts`, mit Suche und
+  neuer Person samt Firma und Funktion); wer schon eingetragen ist, kommt nicht doppelt. Stift oder
+  Antippen der Zeile macht daraus zwei Felder (Name, Firma) mit Vorschlägen aus den Begehungen aller
+  Projekte; zu einem bekannten Namen wird die Firma ergänzt. Bleiben beide leer, fällt die Zeile weg.
   Im Bericht folgt nach "Projektangaben" die Seite "Teilnehmer der Begehungen", je Begehung eine
   Tabelle, älteste zuerst. Tabellen werden nur zerteilt, wenn sie länger als eine Seite sind.
   (Die Termine standen in 4.21 kurz auch in der Kopfzeile, das wurde in 4.23 wieder entfernt.)
@@ -559,7 +564,12 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   Notizen: Antippen hängt den Baustein als eigene Zeile an, nochmal Antippen nimmt genau diese Zeile(n)
   wieder heraus; selbst Geschriebenes bleibt. Gehört die Überschrift schon zu einer Kategorie, öffnet das
   Fenster gleich dort. Jede Änderung läuft über `changePin` (sofort gespeichert, Rückgängig möglich).
-  Bausteine kommen nur über "Listen importieren" (Excel/JSON), Bearbeiten in der App gibt es noch nicht.
+  Bausteine kommen über "Listen importieren" (Excel/JSON). Seit 4.59 außerdem unter den Notiz-Bausteinen
+  eine Zeile "Eigene Notiz schreiben": "Einfügen" (oder Enter) schreibt sie nur in diesen Mangel,
+  "Als Baustein merken" legt sie zusätzlich als Notiz-Baustein der Kategorie an. Beim Schließen wird eine
+  angefangene Notiz eingefügt. "Bearbeiten" neben "Notizen" lässt Notiz-Bausteine löschen (Lösch-Vermerk;
+  Notizen, in denen sie stehen, bleiben; die Excel-Vorlage bringt gelöschte Bausteine beim nächsten Einlesen
+  zurück). Überschriften lassen sich in der App weiterhin nicht anlegen oder löschen.
   Die alte Tabelle `textBlocks` (`DEFAULT_TEXT_BLOCKS`) wird nicht mehr angezeigt, bleibt aber in
   Datenbank und Backup.
 - **Gewerk im Textbaustein-Fenster (seit 4.49):** Unter der Überschrift steht der Abschnitt "Gewerk" mit
