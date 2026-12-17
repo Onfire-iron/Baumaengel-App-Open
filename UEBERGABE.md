@@ -111,8 +111,8 @@ Die Geräte übernehmen die neue Version beim nächsten Öffnen von selbst.
 - **Abbrüche beim Upload** ("Failed to upload files", im Protokoll unter `~/.config/.wrangler/logs/`
   `fetch failed` / `ECONNRESET`): Meist ist eine wackelige Verbindung schuld (WLAN, Router).
   `npm run deploy` versucht es bis zu viermal mit 10 Sekunden Pause. Schon hochgeladene Dateien
-  überspringt Cloudflare, jeder Versuch kommt also weiter. Hilft das nicht: später erneut oder in einem
-  anderen Netz (Kabel, Handy-Hotspot).
+  überspringt Cloudflare, jeder Versuch kommt also weiter. Hilft das nicht: später erneut, in einem
+  anderen Netz oder per Hand (unten).
 - wrangler legt im Projekt den Ordner `.wrangler/` an; er steht in `.gitignore`, sonst hielte
   `npm run deploy` den Stand für nicht committet.
 - `wrangler` ist als Entwicklungs-Paket in `package.json`. Das Installationsskript seines Pakets `workerd`
@@ -121,6 +121,23 @@ Die Geräte übernehmen die neue Version beim nächsten Öffnen von selbst.
   prüft `tests/htaccess.test.ts`) und das dauerhafte Zwischenspeichern von `assets/`. `index.html`, `sw.js`
   und das Manifest behalten den Standard von Cloudflare (bei jedem Laden nachfragen), sonst kämen Updates
   nicht an.
+
+**Ausweg: Hochladen per Hand im Dashboard**, wenn `npm run deploy` an der Leitung scheitert:
+
+1. Alles committen, dann `npm run cloudflare` (Typprüfung, Tests, Build; löscht `dist/.htaccess`).
+2. Den **Inhalt** von `dist/` als ZIP packen, `index.html` und `_headers` gehören in die oberste Ebene der
+   ZIP, nicht in einen Unterordner. Ohne `zip`-Programm geht es mit Python:
+   ```
+   cd dist && python3 -I -c "import os,zipfile; z=zipfile.ZipFile(os.path.expanduser('~/Downloads/baumaengel.zip'),'w',zipfile.ZIP_DEFLATED); [z.write(os.path.join(r,f),os.path.relpath(os.path.join(r,f),'.')) for r,_,fs in os.walk('.') for f in fs]; z.close()"
+   ```
+   Etwa 3,8 MB und gut 230 Dateien.
+3. Dashboard → Workers & Pages → Projekt → "Create deployment", Umgebung **Production** (nicht Preview),
+   ZIP hochladen, bestätigen.
+4. Prüfen: Die eigene Adresse lädt, nach etwa einer Minute steht auf der Startseite "Offline bereit".
+
+Beim Prüfen von außen bedenken: Cloudflare liefert für **jede unbekannte Adresse die Startseite mit 200**
+aus (auch für `/_headers` oder eine fehlende Datei). Ob eine Datei wirklich oben ist, zeigt also nur der
+Vergleich des Inhalts mit `dist/`, nicht der Statuscode. `/index.html` leitet Cloudflare mit 308 auf `/` um.
 
 **Zugriff:** Ohne weitere Einstellung ist die App für jeden mit der Adresse erreichbar, auch unter
 `<projekt>.pages.dev`. Schützen lässt sie sich mit Cloudflare Access (z. B. Code per E-Mail oder Anmeldung
