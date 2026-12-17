@@ -5,7 +5,8 @@
 // Erreichbar über das "…"-Menü im Projekt und über "Bericht erstellen". Nichts davon ist Pflicht,
 // eine Begehung entsteht nur über "Neue Begehung". Alles wird sofort gespeichert.
 // Damit es auf der Baustelle schnell geht, übernimmt eine neue Begehung das heutige Datum und die
-// Teilnehmer der letzten Begehung. Beim Tippen schlägt die App Namen und Firmen aus allen
+// Teilnehmer der letzten Begehung. "Neue Begehung" legt immer eine neue an (bis 4.56 öffnete es die von
+// heute, falls es eine gab: Wer ältere Begehungen nachtrug, überschrieb so die vorige). Beim Tippen schlägt die App Namen und Firmen aus allen
 // bisherigen Begehungen vor, und zu einem bekannten Namen wird die Firma ergänzt.
 
 import { openChoiceDialog } from './choice-dialog.ts';
@@ -28,6 +29,7 @@ const dateInput = document.getElementById('inspection-date') as HTMLInputElement
 const participantList = document.getElementById('participant-list') as HTMLElement;
 const nameSuggestions = document.getElementById('participant-names') as HTMLDataListElement;
 const orgSuggestions = document.getElementById('participant-orgs') as HTMLDataListElement;
+const dateHint = document.getElementById('inspection-date-hint') as HTMLElement;
 
 let current: {
   project: Project;
@@ -113,15 +115,11 @@ function showList() {
   box.scrollTop = 0;
 }
 
-// Gibt es für heute schon eine Begehung, geht es mit der weiter statt eine zweite anzulegen
+// Immer eine neue Begehung mit dem heutigen Datum. Gibt es für den Tag schon eine, weist der Hinweis
+// unter dem Datum darauf hin (beim Nachtragen wird das Datum ohnehin geändert).
 function newInspection() {
   const { inspections } = current!;
   const today = todayIso();
-  const existing = inspections.find((inspection) => inspection.date === today);
-  if (existing) {
-    showInspection(existing);
-    return;
-  }
   // Die Teilnehmer der letzten Begehung, dazu ganz oben der Name des gewählten Profils (wer die App
   // gerade bedient), falls er noch fehlt. Seine Firma kommt aus der Personenliste. Wieder entfernbar mit ✕.
   const last = inspections.at(-1);
@@ -150,6 +148,7 @@ function closeDialog() {
 function showInspection(inspection: Inspection) {
   current!.editing = inspection;
   dateInput.value = inspection.date;
+  showDateHint();
   participantList.replaceChildren(...inspection.participants.map((p) => participantRow(inspection, p)));
   listView.hidden = true;
   editView.hidden = false;
@@ -264,8 +263,15 @@ dateInput.addEventListener('change', () => {
     return;
   }
   editing.date = dateInput.value;
+  showDateHint();
   save();
 });
+
+// Zwei Begehungen am selben Tag sind erlaubt, aber meist ein Versehen
+function showDateHint() {
+  const { editing, inspections } = current!;
+  dateHint.hidden = !inspections.some((other) => other !== editing && other.date === editing!.date);
+}
 
 document.getElementById('participant-add')!.addEventListener('click', () => {
   const editing = current!.editing!;

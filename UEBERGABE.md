@@ -500,7 +500,9 @@ einem eigenen Ordner (`projekte/01 Name/`) mit genau dem Inhalt eines einzelnen 
   `reportSettings.inspections`, nach Datum sortiert (keine neue DB-Version nötig), im Backup ab Version 7.
   Fenster über das "…"-Menü im Projekt ("Begehungen") und über "Bericht erstellen". Nichts davon ist
   Pflicht, eine Begehung entsteht nur über "Neue Begehung". Die übernimmt das heutige Datum und die
-  Teilnehmer der letzten Begehung (gibt es für heute schon eine, öffnet sich die). Beim Tippen gibt es
+  Teilnehmer der letzten Begehung. Sie legt immer eine neue an (seit 4.57; vorher öffnete sie die von heute,
+  und wer ältere Begehungen nachtrug, überschrieb damit die vorige). Gibt es am gewählten Tag schon eine,
+  steht unter dem Datum ein Hinweis. Beim Tippen gibt es
   Vorschläge aus den Begehungen aller Projekte, zu einem bekannten Namen wird die Firma ergänzt.
   Im Bericht folgt nach "Projektangaben" die Seite "Teilnehmer der Begehungen", je Begehung eine
   Tabelle, älteste zuerst. Tabellen werden nur zerteilt, wenn sie länger als eine Seite sind.
