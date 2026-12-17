@@ -12,15 +12,16 @@
 // Bricht der Upload ab (wackelige Verbindung, "Failed to upload files … fetch failed / ECONNRESET"),
 // versucht es das Skript bis zu viermal. Cloudflare fragt vorher, welche Dateien fehlen; schon
 // hochgeladene werden übersprungen, jeder Versuch kommt also weiter (seit 4.54).
+// wrangler lädt nur über IPv4 hoch (seit 4.58, siehe ipv4NodeOptions).
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { projectFromConfig, wranglerArgs } from './cloudflare-deploy-plan.ts';
+import { ipv4NodeOptions, projectFromConfig, wranglerArgs } from './cloudflare-deploy-plan.ts';
 
 const UPLOAD_TRIES = 4;
 
-function run(command: string, args: string[]): number {
-  return spawnSync(command, args, { stdio: 'inherit' }).status ?? 1;
+function run(command: string, args: string[], env: NodeJS.ProcessEnv = process.env): number {
+  return spawnSync(command, args, { stdio: 'inherit', env }).status ?? 1;
 }
 
 function git(...args: string[]): string {
@@ -39,9 +40,10 @@ const built = run('npm', ['run', 'cloudflare']);
 if (built !== 0) process.exit(built);
 const commit = git('rev-parse', 'HEAD');
 const message = git('log', '-1', '--format=%s');
+const uploadEnv = { ...process.env, NODE_OPTIONS: ipv4NodeOptions(process.env.NODE_OPTIONS) };
 for (let attempt = 1; ; attempt++) {
   console.log(`\nLade "${message}" zu Cloudflare Pages (Projekt ${project}), Versuch ${attempt} von ${UPLOAD_TRIES} …`);
-  if (run('npx', wranglerArgs(project, commit, message)) === 0) break;
+  if (run('npx', wranglerArgs(project, commit, message), uploadEnv) === 0) break;
   if (attempt === UPLOAD_TRIES) {
     console.error('\nDer Upload ist mehrmals abgebrochen. Meist ist die Verbindung schuld (WLAN, Router).');
     console.error('Später nochmal "npm run deploy" oder ein anderes Netz (Kabel, Handy-Hotspot) versuchen.');

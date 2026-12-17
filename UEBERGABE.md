@@ -113,6 +113,10 @@ Die Geräte übernehmen die neue Version beim nächsten Öffnen von selbst.
   `npm run deploy` versucht es bis zu viermal mit 10 Sekunden Pause. Schon hochgeladene Dateien
   überspringt Cloudflare, jeder Versuch kommt also weiter. Hilft das nicht: später erneut, in einem
   anderen Netz oder per Hand (unten).
+- **Nur über IPv4** (seit 4.58): In manchen Netzen brechen große Uploads über IPv6 ab, über IPv4 nicht.
+  Nennt der Rechner für Cloudflare zuerst die IPv6-Adresse, nimmt Node sie. Darum startet `npm run deploy`
+  wrangler mit `--dns-result-order=ipv4first --no-network-family-autoselection` (`ipv4NodeOptions` in
+  `scripts/cloudflare-deploy-plan.ts`). Gilt nur für den Upload, nicht für Build und Tests.
 - wrangler legt im Projekt den Ordner `.wrangler/` an; er steht in `.gitignore`, sonst hielte
   `npm run deploy` den Stand für nicht committet.
 - `wrangler` ist als Entwicklungs-Paket in `package.json`. Das Installationsskript seines Pakets `workerd`

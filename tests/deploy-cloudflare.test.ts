@@ -1,6 +1,13 @@
 // Upload zu Cloudflare Pages (scripts/cloudflare-deploy-plan.ts): Projektname und Aufruf von wrangler
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PROJECT, checkProjectName, projectFromConfig, wranglerArgs } from '../scripts/cloudflare-deploy-plan.ts';
+import {
+  DEFAULT_PROJECT,
+  IPV4_FLAGS,
+  checkProjectName,
+  ipv4NodeOptions,
+  projectFromConfig,
+  wranglerArgs,
+} from '../scripts/cloudflare-deploy-plan.ts';
 
 describe('Cloudflare-Upload', () => {
   it('nimmt den Projektnamen aus .deploy.local, sonst den Standard', () => {
@@ -21,5 +28,11 @@ describe('Cloudflare-Upload', () => {
     expect(args[args.indexOf('--branch') + 1]).toBe('main');
     expect(args[args.indexOf('--project-name') + 1]).toBe('baumaengel');
     expect(args[args.indexOf('--commit-message') + 1]).toBe('Etappe 4.53: Test');
+  });
+
+  it('lädt nur über IPv4 hoch und behält eigene Node-Schalter', () => {
+    expect(ipv4NodeOptions(undefined)).toBe(IPV4_FLAGS.join(' '));
+    expect(ipv4NodeOptions('--max-old-space-size=4096')).toBe(`--max-old-space-size=4096 ${IPV4_FLAGS.join(' ')}`);
+    expect(ipv4NodeOptions(` ${IPV4_FLAGS[0]}  `)).toBe(IPV4_FLAGS.join(' ')); // nichts doppelt
   });
 });
